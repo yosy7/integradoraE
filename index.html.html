@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expediente TIC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  juego educativo: un edificio de oficinas que se sube planta por planta
+   IDEA   el "expediente" de una dev junior en una startup ficticia; cada planta es una unidad
+   PICTURE edificio nocturno en SVG con ventanas que se encienden al aprobar cada planta
+   COLOUR berenjena profunda, tomate como acento, amarillo para estrellas, verde/rojo para veredictos
+   TYPE   Rubik 800 para títulos, Rubik para texto
+   LAYOUT laptop: edificio a la izquierda y panel de juego a la derecha; teléfono: título, edificio, controles */
+:root{color-scheme:dark;--bg:#1b1033;--p1:#291849;--p2:#36225e;--line:#4b3678;--ink:#fff7f0;--mut:#cfc3ea;--acc:#ff5a4e;--gold:#ffc93c;--ok:#3ddc97;--lil:#b8a4ff;--win:#3a2a63}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 .8em}
+a{color:var(--lil)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hud{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(4vw,16px);background:#140b27;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:18px;margin-right:auto;background:none;border:0;padding:6px 0}
+.brand span{color:var(--acc)}
+.stat{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:500}
+.hearts svg{width:22px;height:22px}
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 48px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:center}
+.tower{width:100%;max-width:440px;margin:0 auto;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:12px;border:2px solid var(--line);background:var(--p2);font-weight:700}
+.btn:hover{border-color:var(--lil)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#1b0b0b}
+.btn.go:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.lead{font-size:18px;color:var(--mut);max-width:60ch}
+.panel{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.6vw,28px)}
+.field{display:flex;flex-direction:column;gap:6px;margin:18px 0}
+.field input{font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:#140b27;color:var(--ink);max-width:340px}
+.small{font-size:14px;color:var(--mut)}
+.floors{display:flex;flex-direction:column;gap:10px}
+.floor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--p1);min-height:64px}
+.floor:hover:not([disabled]){border-color:var(--acc)}
+.floor[disabled]{opacity:.5;cursor:not-allowed}
+.floor b{display:block;font-size:17px}
+.num{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--p2);font-weight:800}
+.floor.done .num{background:var(--gold);color:#2a1800}
+.stars{color:var(--gold);white-space:nowrap;letter-spacing:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0}
+.card{background:var(--p2);border-radius:14px;padding:14px 16px}
+.card b{display:block;margin-bottom:4px;color:var(--gold)}
+.card span{font-size:15px;color:var(--mut)}
+.prog{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.prog i{width:28px;height:8px;border-radius:4px;background:var(--line)}
+.prog i.on{background:var(--acc)}
+.prog i.past{background:var(--lil)}
+.scene{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:start;margin-bottom:18px}
+.scene svg{width:88px;height:88px}
+.who{font-size:14px;color:var(--lil);font-weight:700;margin-bottom:2px}
+.bubble{background:var(--p2);border-radius:4px 16px 16px 16px;padding:14px 16px;font-size:17px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;text-align:left;padding:13px 15px;border-radius:12px;border:2px solid var(--line);background:var(--p1);min-height:52px}
+.opt:hover:not([disabled]){border-color:var(--lil)}
+.opt .k{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--p2);font-weight:800;font-size:14px}
+.opt.best{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--p1))}
+.opt.mid{border-color:var(--gold)}
+.opt.bad{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--p1))}
+.opt[disabled]{cursor:default}
+.fb{margin-top:16px;border-radius:14px;padding:16px 18px;background:#140b27;border:2px solid var(--line)}
+.fb.ok{border-color:var(--ok)}.fb.mid{border-color:var(--gold)}.fb.bad{border-color:var(--acc)}
+.verdict{font-weight:800;font-size:19px;margin-bottom:6px}
+.fb.ok .verdict{color:var(--ok)}.fb.mid .verdict{color:var(--gold)}.fb.bad .verdict{color:var(--acc)}
+.law{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--p2);font-size:14px;color:var(--lil)}
+.sorts{display:flex;flex-direction:column;gap:10px}
+.sitem{background:var(--p1);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.sitem.r{border-color:var(--ok)}.sitem.w{border-color:var(--acc)}
+.bins{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bin{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--p2);font-size:15px;font-weight:500}
+.bin.sel{background:var(--lil);border-color:var(--lil);color:#1b1033}
+.note{font-size:15px;color:var(--mut);margin-top:6px}
+.note b{color:var(--ink)}
+select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#140b27;color:var(--ink);width:100%;margin-top:8px}
+.seq{counter-reset:s;display:flex;flex-direction:column;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.seq li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--p2)}
+.seq li::before{content:counter(s);width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--acc);color:#1b0b0b;font-weight:800}
+.timer{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:14px}
+.timer i{display:block;height:100%;background:var(--gold);transition:width 1s linear}
+.bars{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.bar div{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--lil)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:clamp(56px,9vw,88px);font-weight:800;line-height:1;color:var(--gold)}
+.cert{border:3px solid var(--gold);border-radius:18px;padding:22px;background:var(--p1)}
+.doc h3{margin-top:1.3em;color:var(--gold)}
+.doc ul{padding-left:1.2em;margin:0 0 .8em}
+.doc li{margin-bottom:.35em}
+.review{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.tower{max-width:300px}.scene{grid-template-columns:60px minmax(0,1fr)}.scene svg{width:60px;height:60px}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.sndbtn{background:none;border:2px solid var(--line);border-radius:10px;min-height:40px;padding:4px 10px;font-size:14px}
+.streak{color:var(--gold);font-weight:700}
+.modes{display:grid;gap:10px;margin:18px 0}
+.mode{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--p1);min-height:76px;transition:transform .15s,border-color .15s}
+.mode:hover{border-color:var(--acc);transform:translateY(-2px)}
+.mode b{display:block;font-size:19px}
+.mode .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center}
+.mode .ic svg{width:30px;height:30px}
+.links{display:flex;flex-wrap:wrap;gap:0 18px}
+.linkbtn{background:none;border:0;color:var(--lil);text-decoration:underline;padding:8px 0;min-height:44px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.opt.gone{opacity:.25;text-decoration:line-through}
+.timer.low i{background:var(--acc)}
+.qbig{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.25;margin:6px 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:16px;border-radius:16px;border:0;color:#1b0b0b;font-weight:500;font-size:17px;min-height:88px;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .12s,opacity .3s}
+button.tile:hover{transform:translateY(-2px)}
+button.tile:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.t0{background:#ff5a4e}.t1{background:#4aa8ff}.t2{background:#ffc93c}.t3{background:#3ddc97}
+.shp{width:34px;height:34px}
+.tile.dim{opacity:.3}
+.tile.right{outline:4px solid #fff;outline-offset:3px}
+.tile.half{outline:3px dashed #fff;outline-offset:3px}
+.tile em{position:absolute;right:10px;top:8px;font-style:normal;font-weight:800;background:#1b1033;color:#fff;border-radius:8px;padding:1px 9px;font-size:15px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-top:18px}
+.team{border-radius:14px;padding:12px 14px;background:var(--p1);border:3px solid var(--tc)}
+.team .tn{font-weight:800;color:var(--tc)}
+.team .ts{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.team.done{background:color-mix(in srgb,var(--tc) 18%,var(--p1))}
+.keys{display:flex;gap:6px;margin-top:8px}
+.key{flex:1;min-height:46px;border-radius:10px;border:0;font-weight:800;color:#1b0b0b}
+.key small{display:block;font-size:12px;font-weight:500}
+.status{font-size:14px;color:var(--mut)}
+.code{font-size:clamp(52px,11vw,104px);font-weight:800;letter-spacing:.1em;color:var(--gold);line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:var(--p2);font-weight:500}
+.chip.sel{background:var(--lil);color:#1b1033;border-color:var(--lil)}
+.pchip{padding:6px 14px;border-radius:999px;background:var(--p2);animation:pop .3s}
+.tname{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
+.tname input{font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:#140b27;color:var(--ink)}
+.dot{width:18px;height:18px;border-radius:50%}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;max-width:620px;margin:24px auto 10px}
+.pod{text-align:center;font-weight:700}
+.pod .blk{border-radius:12px 12px 0 0;display:grid;place-items:start center;padding-top:10px;font-size:34px;font-weight:800;color:#1b0b0b;transform-origin:bottom;animation:rise .9s ease-out both}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.lb{display:flex;flex-direction:column;gap:6px;text-align:left}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;padding:8px 12px;border-radius:10px;background:var(--p2);font-variant-numeric:tabular-nums}
+.evcard{max-width:540px;margin:10px auto;border-radius:22px;padding:28px;text-align:center;background:var(--p2);border:3px solid var(--gold);animation:flip .5s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.floatpts{position:absolute;transform:translate(-50%,0);font-weight:800;font-size:30px;color:var(--gold);pointer-events:none;animation:up 1.1s ease-out forwards;z-index:30;white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-80px);opacity:0}}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.bigmsg{text-align:center;padding:24px 8px}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:64px}.podium .blk{font-size:26px}}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,5,22,.78);display:grid;place-items:center;padding:16px}
+.mbox{background:var(--p1);border:2px solid var(--acc);border-radius:18px;padding:24px;max-width:440px;width:100%;animation:pop .25s ease-out}
+.mbox h3{font-size:22px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="hud">
+  <button class="brand" data-act="exit" aria-label="Ir al inicio">Expediente <span>TIC</span></button>
+  <button class="sndbtn" id="back" data-act="back" hidden>← Atrás</button>
+  <div class="stat" id="hud-pts" aria-live="polite"></div>
+  <div class="stat streak" id="hud-streak"></div>
+  <div class="stat hearts" id="hud-hearts" aria-label="Confianza"></div>
+  <button class="sndbtn" id="snd" data-act="snd" aria-pressed="true">Sonido: sí</button>
+</header>
+<main id="app" aria-live="polite"></main>
+
+<script>
+{
+/* ====== FORMATO DE LOS RETOS ======
+   Tipos: sort, choice, match, order. Cada reto lleva tm:[códigos del temario] y law:"fundamento".
+   choice = 1 opción q:2 (mejor), al menos 1 con q:1 (a medias) y el resto q:0. */
+/* ====== Configuración del equipo: editar estos datos ====== */
+const TEAM = {
+  proyecto: "Expediente TIC: El caso Pixelia",
+  integrantes: ["Mónica Valdovinos Maldonado", "Evelyn Barragan Valdovinos", "Alisson Naoly Rascón Álvarez", "Yoselinne Mundo Vázquez"],
+  grupo: "7°B",
+  contacto: "correo institucional del equipo",
+  version: "2.0 · diciembre de 2026"
+};
+
+/* ====== Contenido del juego ====== */
+const U = [
+{name:"Planta 1 · Onboarding", unit:"Unidad I · Fundamentos de la ética en TIC",
+ intro:"Es tu primer día como desarrolladora junior en Pixelia Labs, una startup ficticia de Morelos. Antes de tocar código, tu mentora quiere saber si distingues lo moral, lo ético y lo legal.",
+ concepts:[["Moral","Normas y costumbres de un grupo sobre lo bueno y lo malo. Es interna y nadie te obliga por la fuerza."],["Ética","Reflexión crítica y razonada sobre la moral: pregunta por qué algo es correcto."],["Norma jurídica","Regla obligatoria, externa y coercible: el Estado puede sancionar su incumplimiento."],["Valores, principios y dilemas","Valor: lo que consideramos bueno. Principio: regla general de conducta. Dilema: choque entre valores o principios."],["Código de Ética ACM/IEEE-CS","8 principios para ingeniería de software: público, cliente y empleador, producto, juicio, gestión, profesión, colegas y uno mismo."]],
+ ch:[
+ {t:"sort",who:"mentora",tm:["I1"],title:"¿Moral, ética o derecho?",text:"Clasifica cada afirmación según el tipo de norma que describe.",bins:["Moral","Ética","Derecho"],
+  items:[
+   {x:"En mi familia se ve mal contestarle a los mayores.",b:0,fb:"Es una costumbre de un grupo: moral."},
+   {x:"Analizar con argumentos si es correcto instalar software espía en las laptops de los empleados.",b:1,fb:"Es reflexión razonada sobre lo correcto: ética."},
+   {x:"Quien copie sin permiso información de un sistema protegido puede ir a prisión.",b:2,fb:"Hay una sanción del Estado (CPF art. 211 bis 1): derecho."},
+   {x:"Mi comunidad considera mal visto trabajar en día festivo.",b:0,fb:"Costumbre social sin sanción del Estado: moral."},
+   {x:"Preguntarse qué principio debe guiar a un programador cuando su jefe le pide algo dudoso.",b:1,fb:"Es pensar críticamente sobre la conducta: ética."},
+   {x:"Una regla que obliga a todos y que la autoridad puede hacer cumplir por la fuerza.",b:2,fb:"Coercibilidad y heteronomía: derecho."}],
+  law:"Diferencia clásica: la moral es autónoma e interna; el derecho es heterónomo, externo y coercible."},
+ {t:"sort",who:"mentora",tm:["I1"],title:"Valores, principios y dilemas",text:"Clasifica cada enunciado: ¿es un valor, un principio o un dilema ético?",bins:["Valor","Principio","Dilema ético"],
+  items:[
+   {x:"Honestidad",b:0,fb:"Es una cualidad que consideramos deseable en una persona: valor."},
+   {x:"No causar daño al público con el software que desarrollo.",b:1,fb:"Es una regla general que orienta la conducta profesional: principio."},
+   {x:"Si aviso a mi cliente del error grave que cometí, quizá pierda el empleo; si callo, él sufrirá las consecuencias.",b:2,fb:"Hay opciones con consecuencias valiosas en conflicto: dilema ético."},
+   {x:"Responsabilidad",b:0,fb:"Es una cualidad que guía a las personas: valor."},
+   {x:"Actuar con transparencia ante quienes dependen de mi trabajo.",b:1,fb:"Orienta la acción en muchas situaciones distintas: principio."},
+   {x:"Entregar hoy un producto con una falla de seguridad para conservar al cliente, o retrasarlo y arriesgar el contrato.",b:2,fb:"Elegir implica sacrificar algo importante: dilema ético."}],
+  law:"Valor: lo que consideramos bueno. Principio: regla general que traduce el valor en conducta. Dilema: situación en la que dos o más valores o principios chocan."},
+ {t:"match",who:"mentora",tm:["I2"],title:"Desafíos éticos de las TIC",text:"La ética importa en las TIC porque la tecnología multiplica el efecto de cada decisión. Relaciona cada situación con el desafío ético que representa.",
+  pairs:[
+   {x:"Una app recopila más datos de los que necesita",a:"Privacidad"},
+   {x:"Nadie puede explicar por qué el sistema negó un servicio",a:"Transparencia y rendición de cuentas"},
+   {x:"Un algoritmo trata peor a ciertos grupos de personas",a:"Sesgo y discriminación"},
+   {x:"Un servicio solo funciona en equipos caros y con internet rápido",a:"Brecha digital y acceso equitativo"}],
+  law:"Los desafíos principales son privacidad, seguridad, responsabilidad, propiedad intelectual y acceso equitativo."},
+ {t:"choice",who:"jefe",tm:["I4", "I5"],title:"Lanzamiento con un hueco",text:"“Mañana sale la app. Ya sé que el login permite entrar con contraseñas vacías, pero el cliente está presionando. Lánzala y luego lo arreglamos.” ¿Qué haces?",
+  opts:[
+   {x:"Lo lanzo sin decir nada; la decisión es del jefe.",q:0,fb:"Obedecer no te quita responsabilidad. Liberas un producto que expone a los usuarios."},
+   {x:"Documento el riesgo por escrito, se lo explico al jefe y propongo corregir el login hoy o retrasar ese módulo.",q:2,fb:"Proteges al público y al cliente, y dejas evidencia de tu postura profesional."},
+   {x:"Publico la falla en redes para que el jefe no tenga opción.",q:0,fb:"Exhibir una vulnerabilidad sin corregir pone en peligro a los usuarios antes de que exista solución."},
+   {x:"Lo lanzo, pero pido a los usuarios que pongan contraseñas largas.",q:1,fb:"Ayuda un poco, pero el fallo sigue abierto: el problema es del sistema, no del usuario."}],
+  law:"Código ACM/IEEE-CS, principio 1 (Público) y 3 (Producto). La LFPDPPP obliga a mantener medidas de seguridad para los datos."},
+ {t:"choice",who:"colega",tm:["I5", "I6"],title:"El repo ajeno",text:"Beto encontró en GitHub el proyecto completo de otro equipo, sin archivo de licencia. “Le cambio los nombres y lo entregamos como nuestro”, dice. ¿Qué respondes?",
+  opts:[
+   {x:"Va, si está en internet es libre.",q:0,fb:"Público no es lo mismo que libre. Sin licencia, el autor conserva todos sus derechos."},
+   {x:"Le digo que es plagio; proponemos pedir permiso al autor o usar código con licencia abierta y dar crédito.",q:2,fb:"Respetas la autoría y ofreces una salida práctica."},
+   {x:"Lo exhibo en el grupo de toda la generación.",q:1,fb:"Tu preocupación es válida, pero exhibirlo no es proporcional. Primero se habla con la persona."},
+   {x:"No digo nada; no es mi problema.",q:0,fb:"Si entregan juntos, también es tu responsabilidad."}],
+  law:"LFDA art. 102: los programas de cómputo se protegen como obras literarias. Art. 19: el derecho moral (paternidad) es irrenunciable."},
+ {t:"choice",who:"colega",tm:["I6"],title:"El chat del equipo",text:"En el grupo de WhatsApp del equipo empiezan a circular memes burlándose del aspecto físico de la compañera nueva. Ella no está en el grupo.",
+  opts:[
+   {x:"Me río y sigo; es solo humor.",q:0,fb:"Normalizar la burla es participar en el ciberacoso."},
+   {x:"Reenvío los memes a todo el área para evidenciarlos.",q:0,fb:"Difundirlos amplía el daño a la víctima."},
+   {x:"Pido en el grupo que paren, apoyo a la compañera y lo reporto por el canal de la empresa.",q:2,fb:"Cortas la conducta, cuidas a la persona afectada y usas el canal institucional."},
+   {x:"Salgo del grupo sin decir nada.",q:1,fb:"Te proteges tú, pero la conducta sigue."}],
+  law:"Art. 1 constitucional: dignidad y no discriminación. Si se difundiera contenido íntimo sin consentimiento sería delito (CPF art. 199 Octies, Ley Olimpia)."},
+ {t:"choice",who:"cliente",tm:["I4", "I6"],title:"El filtro de CVs",text:"Un cliente pide un sistema que filtre currículums. En las pruebas notas que el modelo descarta casi siempre a mujeres mayores de 35 años.",
+  opts:[
+   {x:"Lo entrego así; el modelo solo refleja los datos históricos.",q:0,fb:"Si los datos históricos discriminan, el modelo automatiza esa discriminación."},
+   {x:"Quito solo la columna de sexo.",q:1,fb:"No basta: otras variables (nombre, años de experiencia) funcionan como sustitutos."},
+   {x:"Informo al cliente, audito el sesgo, elimino variables y sustitutos discriminatorios y dejo revisión humana.",q:2,fb:"Atacas la causa y mantienes control humano sobre decisiones que afectan a personas."},
+   {x:"Dejo que el cliente decida; yo solo programo.",q:0,fb:"Quien diseña el sistema comparte la responsabilidad de sus efectos."}],
+  law:"Art. 1 constitucional prohíbe discriminar por género o edad; también la Ley Federal para Prevenir y Eliminar la Discriminación."},
+ {t:"choice",who:"cliente",tm:["I5"],title:"Una app para todos",text:"La Sra. Paz quiere una app de citas médicas para su clínica. Para ahorrar, el jefe propone que solo funcione en celulares recientes, sin opción para lectores de pantalla y que solo se pueda pagar con tarjeta.",
+  opts:[
+   {x:"Lo hago así; quien no tenga un celular nuevo que vaya en persona.",q:0,fb:"Dejas fuera a adultos mayores, personas con discapacidad y a quien no tiene tarjeta o equipo reciente."},
+   {x:"Propongo un diseño accesible (contraste, texto alternativo, lectores de pantalla), que funcione en equipos modestos y con otros medios de pago.",q:2,fb:"Aplicas el acceso equitativo: la tecnología debe servir a todas las personas, no solo a algunas."},
+   {x:"Agrego letras más grandes y con eso basta.",q:1,fb:"Ayuda un poco, pero no resuelve el acceso para personas ciegas ni para quienes no tienen tarjeta."},
+   {x:"Que lo decida la clienta; yo solo programo lo que me piden.",q:0,fb:"Como profesional, debes advertir cuando un diseño excluye a usuarios."}],
+  law:"Art. 6 constitucional: derecho de acceso a las TIC. Ley General para la Inclusión de las Personas con Discapacidad: accesibilidad a las tecnologías de la información."},
+ {t:"choice",who:"jefe",tm:["I6"],title:"Reseñas “de relleno”",text:"“La app de Café Tlayuca casi no tiene reseñas. Genera con IA unas 200 opiniones de cinco estrellas con nombres inventados y publícalas”, pide Don Ramiro.",
+  opts:[
+   {x:"Las genero; todas las apps lo hacen.",q:0,fb:"Las reseñas falsas engañan al consumidor y son desinformación."},
+   {x:"Me niego y propongo pedir opiniones reales a los clientes, por ejemplo con un aviso al terminar su compra.",q:2,fb:"Proteges la confianza del público y ofreces una alternativa honesta."},
+   {x:"Las genero, pero solo 20 para que no se note.",q:0,fb:"Pocas o muchas, siguen siendo falsas."},
+   {x:"Publico las reseñas, pero con la etiqueta “opinión de ejemplo”.",q:1,fb:"Es más transparente, pero no tiene sentido mostrar opiniones que nadie dio."}],
+  law:"LFPC art. 32: la información y publicidad deben ser veraces y no inducir a error. Código ACM/IEEE-CS: honestidad con el público."},
+ {t:"choice",who:"mentora",tm:["I8"],title:"Sin reglas claras",text:"En Pixelia cada quien instala lo que quiere en su laptop, comparte contraseñas por chat y nadie sabe qué hacer si se pierde un equipo. Te piden proponer una solución.",
+  opts:[
+   {x:"Redactar una política de uso aceptable y seguridad, con procedimientos (reporte de incidentes, manejo de contraseñas, software autorizado) y capacitar al equipo.",q:2,fb:"Las políticas dicen qué se debe hacer y los procedimientos explican cómo hacerlo."},
+   {x:"Mandar un correo pidiendo que “se porten bien”.",q:0,fb:"Sin reglas escritas ni responsables, no hay forma de cumplir ni de exigir."},
+   {x:"Bloquear todas las laptops para que nadie instale nada.",q:1,fb:"Reduce el riesgo, pero sin una política explicada el equipo no entiende por qué ni cómo actuar."}],
+  law:"Cumplimiento normativo: políticas y procedimientos internos. La LFPDPPP exige medidas de seguridad administrativas; ISO/IEC 27001 propone una política de seguridad de la información."},
+ {t:"choice",who:"jefe",tm:["I3", "I5"],title:"Vigilar a los empleados",text:"Don Ramiro quiere instalar en secreto un programa que lea los chats personales de WhatsApp de los empleados desde sus laptops de trabajo, “para ver quién habla mal de la empresa”.",
+  opts:[
+   {x:"Lo instalo; las laptops son de la empresa.",q:0,fb:"Ser dueño del equipo no da derecho a leer comunicaciones privadas."},
+   {x:"Me niego a leer chats personales y propongo una política de uso de equipos, informada por escrito y que solo supervise lo necesario para la seguridad.",q:2,fb:"Respetas la privacidad de los empleados y la empresa protege sus equipos de forma legal y transparente."},
+   {x:"Lo instalo, pero solo reviso a quienes parezcan sospechosos.",q:0,fb:"Sigue siendo espionaje, y además señala a personas sin pruebas."},
+   {x:"Aviso a los empleados que los van a vigilar y lo instalo igual.",q:1,fb:"Avisar es mejor, pero leer chats personales sigue siendo desproporcionado."}],
+  law:"Art. 16 constitucional: las comunicaciones privadas son inviolables. LFPDPPP: los empleados también tienen derecho a un aviso de privacidad."},
+ {t:"choice",who:"colega",tm:["I3","I5"],title:"Minando en el servidor",text:"Notas que un compañero instaló un programa para minar criptomonedas en los servidores de Pixelia durante las noches. “Nadie los usa de noche, no pasa nada”, dice.",
+  opts:[
+   {x:"Le explico que usar recursos de la empresa para beneficio personal es indebido y, si no lo detiene, lo reporto por el canal interno.",q:2,fb:"Actúas con responsabilidad hacia el empleador y le das primero la oportunidad de corregir."},
+   {x:"Le digo que mejor no lo haga, pero no reporto nada.",q:1,fb:"Marcas tu postura, pero el uso indebido sigue y la empresa corre riesgos."},
+   {x:"No digo nada; no me afecta.",q:0,fb:"Callar permite que el abuso continúe."},
+   {x:"Le pido que me deje usar una parte para ganar yo también.",q:0,fb:"Sumarte agrava la falta y el riesgo para la empresa."}],
+  law:"Código ACM/IEEE-CS, principio 2 (Cliente y empleador). Ley Federal del Trabajo, art. 134: obligaciones de las personas trabajadoras, incluido el buen uso de los instrumentos de trabajo."},
+ {t:"order",who:"mentora",tm:["I7"],title:"Modelo de toma de decisiones",text:"Ordena los pasos para resolver un dilema ético en un proyecto de software.",
+  items:["Identificar el problema y los hechos","Reconocer a las partes interesadas afectadas","Plantear alternativas posibles","Evaluar cada alternativa: ley, código de ética, consecuencias y derechos","Decidir, actuar y documentar la decisión"],
+  law:"Primero se entienden los hechos y a quién afecta; después se comparan opciones con criterios éticos y legales; al final se actúa y se deja registro."}
+ ]},
+{name:"Planta 2 · Datos y propiedad", unit:"Unidad II · Datos personales y derecho de la propiedad",
+ intro:"Pixelia desarrolla una app de lealtad para la cafetería ficticia Café Tlayuca. Vas a manejar datos de clientes y código propio: aquí el marco constitucional y las leyes mexicanas mandan.",
+ concepts:[["Arts. 6 y 7 constitucionales","Derecho de acceso a la información y a las TIC (incluida la banda ancha) y libertad de difundir ideas por cualquier medio."],["Art. 8 constitucional","Derecho de petición: a todo escrito respetuoso a una autoridad debe recaer respuesta por escrito en breve término."],["Art. 16 y LFPDPPP 2025","Protección de datos y derechos ARCO. La nueva ley rige desde el 21 de marzo de 2025; la autoridad es la Secretaría Anticorrupción y Buen Gobierno."],["LFDA y LFPPI","Derecho de autor protege el software; propiedad industrial protege marcas, patentes y secretos industriales (IMPI)."]],
+ ch:[
+ {t:"choice",who:"jefe",tm:["II7", "II6"],title:"Registro de clientes",text:"La app pedirá nombre, correo y fecha de cumpleaños para dar recompensas. ¿Qué es obligatorio antes de recabar esos datos?",
+  opts:[
+   {x:"Poner a disposición un aviso de privacidad: quién es el responsable, qué datos, para qué y cómo ejercer derechos ARCO.",q:2,fb:"El aviso de privacidad es la base del principio de información."},
+   {x:"Una casilla que diga “Acepto” sin más explicación.",q:0,fb:"Aceptar algo que no te explicaron no es consentimiento informado."},
+   {x:"Pedir también foto de la INE “por si acaso”.",q:0,fb:"Viola la proporcionalidad: solo se piden los datos necesarios para la finalidad."},
+   {x:"Avisar en caja de forma verbal.",q:1,fb:"La intención es buena, pero no queda constancia ni se explica todo lo que exige la ley."}],
+  law:"LFPDPPP (DOF 20-03-2025): principios de licitud, consentimiento, información y proporcionalidad; obligación de aviso de privacidad."},
+ {t:"sort",who:"mentora",tm:["II7"],title:"¿Qué tipo de dato es?",text:"Clasifica cada dato que podría tocar la app.",bins:["Dato personal","Dato sensible","No es dato personal"],
+  items:[
+   {x:"Correo electrónico de un cliente",b:0,fb:"Identifica a una persona: dato personal."},
+   {x:"Tipo de sangre de un cliente",b:1,fb:"Revela su estado de salud: dato sensible."},
+   {x:"Total de cafés vendidos en noviembre",b:2,fb:"Cifra agregada que no identifica a nadie."},
+   {x:"Religión que declara un cliente en una encuesta",b:1,fb:"Las creencias religiosas son datos sensibles."},
+   {x:"Domicilio de entrega",b:0,fb:"Identifica a una persona: dato personal."},
+   {x:"Temperatura promedio del servidor",b:2,fb:"Dato técnico, sin relación con personas."}],
+  law:"Los datos sensibles (salud, creencias, origen étnico, opiniones políticas, preferencia sexual) requieren consentimiento expreso y por escrito."},
+ {t:"choice",who:"cliente",tm:["II7", "II3"],title:"“Bórrenme de su sistema”",text:"Una clienta escribe: “Ya no quiero estar en su app, eliminen todos mis datos”. ¿Qué derecho ARCO está ejerciendo?",
+  opts:[{x:"Acceso",q:0,fb:"Acceso es conocer qué datos tienen de ti."},{x:"Rectificación",q:0,fb:"Rectificación es corregir datos inexactos."},{x:"Cancelación",q:2,fb:"Pide que se eliminen sus datos: cancelación."},{x:"Oposición",q:1,fb:"Oposición es negarse a un uso específico (como publicidad); borrar todo es cancelación."}],
+  law:"Art. 16, párrafo segundo constitucional y LFPDPPP: derechos de Acceso, Rectificación, Cancelación y Oposición."},
+ {t:"choice",who:"cliente",tm:["II7"],title:"Los correos de los clientes",text:"Otra marca de café le ofrece comprar a Pixelia la lista de correos de la app para mandar su publicidad. El aviso de privacidad solo habló de recompensas y promociones de Café Tlayuca.",
+  opts:[
+   {x:"No se pueden ceder para esa finalidad sin informar a los clientes y obtener su consentimiento; deben poder aceptar o negarse.",q:2,fb:"Respetas el principio de finalidad: los datos se usan para lo que se informó."},
+   {x:"Vender solo los correos de quienes no han pedido darse de baja.",q:1,fb:"Dar de baja ayuda, pero no sustituye el consentimiento para una finalidad nueva."},
+   {x:"Venderlos: ya son datos de Pixelia.",q:0,fb:"Los datos pertenecen a sus titulares; el responsable solo los trata conforme al aviso."},
+   {x:"Compartirlos gratis, para que no cuente como venta.",q:0,fb:"Una transferencia sin consentimiento es indebida, se cobre o no."}],
+  law:"LFPDPPP: principios de finalidad, información y consentimiento; las transferencias a terceros requieren informar a la persona titular y, por regla general, su consentimiento."},
+ {t:"choice",who:"jefe",tm:["II7","II6"],title:"Respaldo expuesto",text:"Descubres que un respaldo con datos de clientes estuvo sin cifrar y con acceso público en la nube durante una semana. Don Ramiro dice: “Arréglalo sin que nadie se entere.”",
+  opts:[
+   {x:"Cierro el acceso de inmediato, investigo qué se expuso, aviso a las personas afectadas y refuerzo el cifrado y los controles de acceso.",q:2,fb:"Contienes el incidente, informas a quienes pueden verse afectados y evitas que se repita."},
+   {x:"Cierro el acceso y cifro el respaldo, pero no aviso a nadie.",q:1,fb:"Corriges la falla técnica, pero las personas afectadas deben saberlo para protegerse."},
+   {x:"Espero a ver si alguien reclama.",q:0,fb:"Esperar aumenta el daño y agrava la responsabilidad."},
+   {x:"Culpo al proveedor de la nube y no hago nada más.",q:0,fb:"El responsable de los datos sigue siendo Pixelia, aunque contrate a un proveedor."}],
+  law:"LFPDPPP: el responsable debe mantener medidas de seguridad administrativas, técnicas y físicas e informar a los titulares las vulneraciones que afecten significativamente sus derechos. Art. 16 constitucional."},
+ {t:"choice",who:"jefe",tm:["II5", "II3"],title:"Un escrito al ayuntamiento",text:"Pixelia mantiene la app de reportes de un municipio. Un vecino entregó un escrito respetuoso preguntando cuándo se arreglará el mapa. El funcionario te pregunta si tienen que contestar.",
+  opts:[
+   {x:"Sí: debe recaer una respuesta por escrito y en breve término.",q:2,fb:"Es el derecho de petición, y obliga a la autoridad."},
+   {x:"No, solo hay que contestar si lo pide un abogado.",q:0,fb:"Cualquier persona puede ejercerlo."},
+   {x:"Basta con dar like a su publicación en redes.",q:0,fb:"La respuesta debe ser escrita y dirigida al peticionario."},
+   {x:"Que lo pida por la Plataforma Nacional de Transparencia o no se responde.",q:1,fb:"La plataforma sirve para solicitudes de información pública, pero un escrito de petición también debe contestarse."}],
+  law:"Art. 8 constitucional (derecho de petición). Para información pública, la Ley General de Transparencia de 2025 (art. 6 constitucional)."},
+ {t:"choice",who:"cliente",tm:["II1","II3"],title:"¿En qué se gastó?",text:"Una vecina quiere saber cuánto pagó el municipio por la app de reportes y a quién se la contrató. No tiene un interés particular; solo le parece importante saberlo.",
+  opts:[
+   {x:"Puede hacer una solicitud de acceso a la información pública; no necesita justificar para qué la quiere.",q:2,fb:"Es el derecho de acceso a la información pública, que se ejerce ante los sujetos obligados."},
+   {x:"Debe presentar un escrito de petición general al ayuntamiento.",q:1,fb:"Sería válido, pero para conocer información pública existe un derecho y una vía específicos: la solicitud de acceso."},
+   {x:"Solo puede saberlo si demuestra que la afecta directamente.",q:0,fb:"No se exige acreditar interés para solicitar información pública."},
+   {x:"No tiene derecho: los contratos de tecnología del gobierno son confidenciales.",q:0,fb:"La regla es la publicidad; solo se reserva lo que la ley clasifica como reservado o confidencial."}],
+  law:"Art. 6 constitucional, apartado A: la información en poder de las autoridades es pública y su acceso no exige acreditar interés. Ley General de Transparencia y Acceso a la Información Pública (2025)."},
+ {t:"match",who:"mentora",tm:["II3","II4","II5","II6"],title:"La Constitución en tu app",text:"Relaciona cada artículo constitucional con el derecho que reconoce.",
+  pairs:[
+   {x:"Artículo 6",a:"Acceso a la información y a las TIC"},
+   {x:"Artículo 7",a:"Libertad de difundir ideas por cualquier medio"},
+   {x:"Artículo 8",a:"Derecho de petición"},
+   {x:"Artículo 16",a:"Protección de datos personales y derechos ARCO"}],
+  law:"Constitución Política de los Estados Unidos Mexicanos, arts. 6, 7, 8 y 16. La jurisprudencia de la Suprema Corte ha precisado su alcance."},
+ {t:"choice",who:"jefe",tm:["II4", "II3"],title:"Críticas en el foro",text:"Un usuario publicó en el foro de la app: “El programa de puntos está mal diseñado, tardan semanas en sumar”. No insulta a nadie. El jefe quiere borrarlo y bloquearlo.",
+  opts:[
+   {x:"Lo borro; es nuestra plataforma.",q:0,fb:"Borrar críticas legítimas castiga la libertad de expresión y daña la confianza."},
+   {x:"Mantengo la opinión, respondo con información y solo modero lo que violen términos claros (amenazas, datos de terceros, contenido íntimo).",q:2,fb:"Equilibras libertad de expresión con reglas públicas y proporcionales."},
+   {x:"Lo dejo, pero le bajo la visibilidad en secreto.",q:1,fb:"Es censura disfrazada; la moderación debe ser transparente."}],
+  law:"Arts. 6 y 7 constitucionales: libertad de difundir opiniones por cualquier medio y prohibición de censura previa."},
+ {t:"match",who:"mentora",tm:["II2", "II8"],title:"¿Qué figura protege qué?",text:"Relaciona cada activo de Pixelia con la figura jurídica que lo protege.",
+  pairs:[
+   {x:"El código fuente de la app",a:"Derecho de autor (INDAUTOR)"},
+   {x:"El nombre y logotipo “Pixelia”",a:"Marca (IMPI, 10 años renovables)"},
+   {x:"Un sensor nuevo, con actividad inventiva y aplicación industrial",a:"Patente (IMPI, 20 años improrrogables)"},
+   {x:"El algoritmo de recomendaciones que guardan con contratos de confidencialidad",a:"Secreto industrial"}],
+  law:"LFDA (software y bases de datos originales) y Ley Federal de Protección a la Propiedad Industrial de 2020 (marcas, patentes, secretos)."},
+ {t:"choice",who:"colega",tm:["II8", "II2"],title:"¿De quién es el sistema?",text:"Programaste en horario laboral, como parte de tu puesto, el sistema de puntos. Quieres venderlo por tu cuenta a otra cafetería. No firmaste nada especial.",
+  opts:[
+   {x:"Puedo venderlo: yo escribí el código.",q:0,fb:"Escribirlo te hace autora, pero no titular de los derechos de explotación."},
+   {x:"Los derechos patrimoniales son de Pixelia; yo conservo el derecho moral a ser reconocida como autora.",q:2,fb:"Exacto: explotar el software corresponde al empleador salvo pacto en contrario."},
+   {x:"Es de la cafetería porque es su app.",q:1,fb:"Depende del contrato entre Pixelia y la cafetería; sin pacto, el titular inicial es el empleador."}],
+  law:"LFDA art. 103: los derechos patrimoniales del software creado por empleados corresponden al empleador, salvo pacto en contrario."},
+ {t:"choice",who:"mentora",tm:["II9", "II8"],title:"Revisión legal del código",text:"Antes de liberar la versión 1.0 te piden una revisión legal del código. ¿Qué incluye?",
+  opts:[
+   {x:"Solo revisar que compile.",q:0,fb:"Eso es control técnico, no revisión legal."},
+   {x:"Licencias de las dependencias, aviso de privacidad vigente, que no se guarden datos sensibles en logs y créditos a terceros.",q:2,fb:"Cubre propiedad intelectual y protección de datos dentro del propio código."},
+   {x:"Borrar los comentarios para que nadie copie.",q:0,fb:"No cumple ninguna obligación legal y dificulta el mantenimiento."},
+   {x:"Revisar solo las licencias.",q:1,fb:"Importante, pero falta la parte de datos personales."}],
+  law:"LFDA (licencias de terceros) y LFPDPPP (medidas de seguridad y minimización de datos)."}
+ ]},
+{name:"Planta 3 · Centro de seguridad", unit:"Unidad III · Delitos informáticos",
+ intro:"Te mandan al equipo de seguridad. Aquí aprenderás a distinguir una mala práctica de un delito, y qué hacer para que la empresa cumpla (compliance).",
+ concepts:[["TI como medio o como fin","Como medio: la tecnología sirve para cometer un delito tradicional (fraude, amenazas). Como fin: el ataque va contra el sistema o los datos."],["CPF arts. 211 bis 1 a 7","Acceso ilícito a sistemas protegidos. Penas mayores si son del Estado o del sistema financiero."],["CPF arts. 386, 424 bis y 199 Octies","Fraude, piratería con fin de lucro y violación a la intimidad sexual (Ley Olimpia)."],["Responsabilidad social y ambiental","Gestionar bien los residuos electrónicos (LGPGIR, Convenio de Basilea) y proteger los datos al desechar equipos."],["Marcos internacionales","Convenio de Budapest (México es observador, no Parte), Recomendación de la UNESCO sobre ética de la IA (2021), Reglamento europeo de IA 2024/1689."]],
+ ch:[
+ 
+ {t:"sort",who:"mentora",tm:["III2", "III3"],title:"¿Delito o falta ética?",text:"Clasifica cada conducta.",bins:["Delito tipificado","Falta ética"],
+  items:[
+   {x:"Entrar al correo de tu ex adivinando su contraseña y copiar sus mensajes",b:0,fb:"Acceso ilícito a un sistema protegido (CPF art. 211 bis 1)."},
+   {x:"Vender copias piratas de un videojuego en Marketplace",b:0,fb:"Reproducción con fin de lucro (CPF art. 424 bis)."},
+   {x:"No darle crédito a un compañero por su idea en una junta",b:1,fb:"Las ideas no se protegen por derecho de autor (LFDA art. 14); es una falta ética."},
+   {x:"Crear una página falsa de un banco para quitarle dinero a la gente",b:0,fb:"Fraude (CPF art. 386), además de acceso ilícito."},
+   {x:"Difundir fotos íntimas de alguien sin su consentimiento",b:0,fb:"Violación a la intimidad sexual (CPF art. 199 Octies)."},
+   {x:"Llegar tarde a las juntas diarias sin avisar",b:1,fb:"Falta de profesionalismo, no delito."}],
+  law:"Solo es delito la conducta descrita en una ley penal (principio de legalidad); lo demás puede ser falta ética o laboral."},
+ {t:"sort",who:"mentora",tm:["III2","III6"],title:"La tecnología: ¿medio o fin?",text:"En un delito informático, la tecnología puede ser el medio para cometerlo o el fin del ataque. Clasifica cada conducta.",bins:["TI como medio","TI como fin"],
+  items:[
+   {x:"Enviar un correo falso para convencer a alguien de depositar dinero",b:0,fb:"El delito es un fraude y el correo solo es la herramienta: medio."},
+   {x:"Borrar la base de datos de la empresa tras ser despedido",b:1,fb:"El ataque va contra el sistema y sus datos: fin."},
+   {x:"Amenazar a alguien por mensajes",b:0,fb:"Las amenazas existen sin tecnología; el chat solo las facilita: medio."},
+   {x:"Entrar a la cuenta de otra persona sin permiso",b:1,fb:"El objeto de la conducta es el sistema protegido: fin."},
+   {x:"Vender productos falsificados en redes sociales",b:0,fb:"La red social es el canal para comerciar: medio."},
+   {x:"Cifrar los archivos de una empresa y exigir un rescate para devolverlos",b:1,fb:"El ataque se dirige a los datos del sistema: fin."}],
+  law:"Como medio: delitos tradicionales (fraude, amenazas, extorsión) facilitados por la tecnología. Como fin: ataques contra sistemas o datos, como los de los arts. 211 bis 1 a 7 del CPF."},
+ {t:"choice",who:"colega",tm:["III2","III3"],title:"Una grieta en el portal",text:"Beto descubre que el portal de calificaciones de su universidad muestra los datos de otros alumnos con solo cambiar un número en la dirección. “Voy a ver cuántos puedo abrir para comprobarlo”, dice.",
+  opts:[
+   {x:"Le digo que pare, no abrimos más registros y reportamos la falla de forma privada al área de TI para que la corrijan.",q:2,fb:"Es divulgación responsable: informas sin explotar la falla ni exponer datos."},
+   {x:"Dejamos de probar y no le decimos a nadie.",q:1,fb:"Evitas más daño, pero la falla sigue abierta para cualquiera."},
+   {x:"La publicamos en redes para que la universidad se vea obligada a arreglarla.",q:0,fb:"Exhibirla antes de corregirla expone los datos de todos los alumnos."},
+   {x:"Descargamos algunos registros como prueba y se los mandamos al director.",q:0,fb:"Copiar datos ajenos sin autorización es una conducta indebida, aunque la intención sea buena."}],
+  law:"CPF art. 211 bis 1: sanciona acceder sin autorización a sistemas protegidos por mecanismos de seguridad. La divulgación responsable busca corregir fallas sin dañar a las personas."},
+ {t:"choice",who:"mentora",tm:["III8","III4","III2"],title:"El correo del “soporte técnico”",text:"Llega a todo Pixelia un correo falso de “soporte” que pide “verificar tu cuenta” en un enlace. Una compañera ya escribió su contraseña. ¿Cuál es la respuesta más completa?",
+  opts:[
+   {x:"Cambiar su contraseña ya, activar la verificación en dos pasos, reportar el incidente por el procedimiento y reforzar la capacitación contra phishing.",q:2,fb:"Contienes, registras y previenes: los tres pasos del cumplimiento."},
+   {x:"Enviar un aviso general de que no se abran correos sospechosos.",q:1,fb:"La prevención ayuda, pero falta atender el incidente que ya ocurrió."},
+   {x:"Regañarla frente al equipo y olvidar el asunto.",q:0,fb:"No resuelve el riesgo y desalienta que las personas reporten incidentes."},
+   {x:"Esperar a ver si pasa algo antes de hacer cambios.",q:0,fb:"Con la clave expuesta, el acceso indebido puede ocurrir en cualquier momento."}],
+  law:"Cumplimiento normativo: política de seguridad y procedimiento de respuesta a incidentes (ISO/IEC 27001). Obtener claves engañando a la persona puede constituir fraude (CPF art. 386)."},
+ {t:"match",who:"mentora",tm:["III3","III4","III5"],title:"Conducta y artículo",text:"Relaciona cada conducta con el artículo del Código Penal Federal que la sanciona.",
+  pairs:[
+   {x:"Copiar información de un sistema protegido con contraseña, sin permiso",a:"CPF art. 211 bis 1"},
+   {x:"Modificar sin autorización información de un sistema informático del Estado",a:"CPF art. 211 bis 2"},
+   {x:"Obtener dinero con una tienda falsa en línea que engaña a las víctimas",a:"CPF art. 386 (fraude)"},
+   {x:"Reproducir programas con fin de lucro sin permiso del titular",a:"CPF art. 424 bis"},
+   {x:"Difundir imágenes íntimas de alguien sin su consentimiento",a:"CPF art. 199 Octies"}],
+  law:"Las penas aumentan cuando el sistema es del Estado o del sistema financiero (arts. 211 bis 2 a 211 bis 7). Principio de legalidad: solo hay delito si una ley penal lo describe."},
+ {t:"match",who:"colega",tm:["III3","III7"],title:"Marcos nacionales e internacionales",text:"Relaciona cada instrumento con lo que regula.",
+  pairs:[
+   {x:"Convenio de Budapest (2001)",a:"Tratado internacional contra la ciberdelincuencia"},
+   {x:"Recomendación de la UNESCO (2021)",a:"Ética de la IA, no vinculante"},
+   {x:"Reglamento (UE) 2024/1689",a:"Reglas europeas de IA según nivel de riesgo"},
+   {x:"CPF, arts. 211 bis 1 a 7",a:"Acceso ilícito a sistemas en México"}],
+  law:"México es observador, no Parte, del Convenio de Budapest. La Recomendación de la UNESCO orienta, y el Reglamento europeo obliga a quienes ofrecen sistemas de IA en la UE."},
+ {t:"choice",who:"cliente",tm:["III7","I6"],title:"IA para contratar",text:"Un cliente europeo quiere usar el filtro de currículums de Pixelia con candidatos de la Unión Europea. Te piden explicar qué marcos de IA importan.",
+  opts:[
+   {x:"Es un sistema de alto riesgo bajo el Reglamento (UE) 2024/1689: exige gestión de riesgos, datos de calidad, transparencia y supervisión humana. La UNESCO (2021) orienta en el mismo sentido.",q:2,fb:"Identificas el marco obligatorio y el orientador."},
+   {x:"Basta con avisar a los candidatos que se usa IA.",q:1,fb:"La transparencia es necesaria, pero faltan gestión de riesgos, calidad de datos y supervisión humana."},
+   {x:"No aplica: el Reglamento europeo solo rige a empresas ubicadas en Europa.",q:0,fb:"Alcanza también a proveedores de fuera de la UE cuyo sistema se use allí."},
+   {x:"No hay nada que cumplir: la UNESCO solo hace recomendaciones.",q:0,fb:"La Recomendación no es vinculante, pero el Reglamento europeo sí lo es."}],
+  law:"Reglamento (UE) 2024/1689: los sistemas de IA para contratación y selección de personal son de alto riesgo. Recomendación de la UNESCO sobre la ética de la IA (2021)."},
+ {t:"choice",who:"jefe",tm:["III1"],title:"Laptops viejas",text:"Pixelia renovará 30 laptops. Don Ramiro propone: “Bórrales las carpetas y tíralas a la basura normal.”",
+  opts:[
+   {x:"Hacer un borrado seguro (o destruir los discos) y entregarlas a un centro de acopio o gestor autorizado de residuos electrónicos, o donarlas para reúso.",q:2,fb:"Proteges los datos y evitas contaminar con metales y sustancias peligrosas."},
+   {x:"Donarlas tal cual para que se reutilicen.",q:1,fb:"El reúso es buena idea, pero sin borrado seguro se pueden recuperar datos de la empresa."},
+   {x:"Tirarlas a la basura normal.",q:0,fb:"Los residuos electrónicos contienen sustancias peligrosas y requieren manejo especial."},
+   {x:"Guardarlas en una bodega sin plan.",q:0,fb:"Pospone el problema: los datos siguen en los discos y los equipos terminan sin gestión."}],
+  law:"Ley General para la Prevención y Gestión Integral de los Residuos (manejo especial y responsabilidad compartida). Convenio de Basilea. LFPDPPP: medidas de seguridad también al desechar soportes con datos."},
+ {t:"choice",who:"colega",tm:["III5","I5"],title:"El programa “crackeado”",text:"Para ahorrar, Beto instaló un programa de diseño crackeado en las cinco computadoras de Pixelia. “Nadie va a notarlo”, dice.",
+  opts:[
+   {x:"Le pido retirarlo y propongo comprar las licencias o usar alternativas gratuitas o de código abierto con licencia legal.",q:2,fb:"Cumples con la licencia y mantienes opciones económicas."},
+   {x:"Lo desinstalo en silencio y no digo nada.",q:1,fb:"Corriges el uso, pero la empresa no se entera del riesgo ni de cómo evitarlo."},
+   {x:"Lo dejo; a nadie le importa.",q:0,fb:"Usar software sin licencia expone a la empresa a sanciones, demandas y malware."},
+   {x:"Le cambio el nombre al programa para que parezca legal.",q:0,fb:"Ocultarlo no lo hace legal y suma una falta de honestidad."}],
+  law:"LFDA arts. 101 y 102: el software se protege como obra literaria y su uso requiere licencia. CPF art. 424 bis: reproducirlo con fin de lucro y sin autorización es delito."},
+ {t:"choice",who:"jefe",tm:["III4","III2","III8"],title:"Archivos secuestrados",text:"Un lunes, los archivos de Pixelia aparecen cifrados con una nota: “Paga en criptomonedas en 48 horas o los perderás”. Don Ramiro quiere pagar “para salir de esto”.",
+  opts:[
+   {x:"Aislar los equipos afectados, activar el plan de respuesta a incidentes, restaurar desde respaldos limpios, denunciar ante la autoridad y avisar a quienes pudieran verse afectados.",q:2,fb:"Contienes el daño, recuperas sin depender del atacante y dejas constancia legal."},
+   {x:"Restaurar desde los respaldos y no decirle a nadie.",q:1,fb:"Recuperas la operación, pero no denuncias ni avisas a las personas cuyos datos pudieron verse expuestos."},
+   {x:"Pagar de inmediato y no contárselo a nadie.",q:0,fb:"No hay garantía de recuperar los datos, financia al delito y deja el incidente sin registro."},
+   {x:"Borrar los registros del sistema para que no quede evidencia del ataque.",q:0,fb:"Destruyes la evidencia y entorpeces la investigación."}],
+  law:"CPF arts. 211 bis 1 a 7 (modificación, destrucción o pérdida de información en sistemas) y art. 390 (extorsión). LFPDPPP: medidas de seguridad y aviso de vulneraciones. Plan de respuesta a incidentes (ISO/IEC 27001)."}
+ 
+ ]},
+{name:"Planta 4 · Producto y negocio", unit:"Unidad IV · Aplicaciones de la ética y la legislación en TIC",
+ intro:"Ya eres parte del equipo de producto. Ahora decides sobre licencias, comercio electrónico, redes sociales, investigación en línea e inteligencia artificial.",
+ concepts:[["Copyright y copyleft","Copyright: el autor reserva derechos. Copyleft (GPL, CC BY-SA): puedes usar y modificar, pero lo derivado se comparte con la misma licencia."],["Licencias permisivas","MIT, Apache 2.0, BSD: permiten uso comercial cerrado si conservas el aviso de licencia."],["Comercio electrónico","LFPC art. 76 Bis: informar precio total, condiciones y datos del proveedor; respetar a quien no quiere publicidad."],["Redes sociales e investigación en línea","Políticas de uso para empleados; consentimiento, anonimización y proporcionalidad al investigar con datos de personas."],["Ética de la IA","Sesgos algorítmicos, privacidad, transparencia y supervisión humana."]],
+ ch:[
+ 
+ {t:"sort",who:"mentora",tm:["IV3"],title:"Clasifica las licencias",text:"¿En qué categoría entra cada una?",bins:["Copyleft","Permisiva","Propietaria","Dominio público"],
+  items:[
+   {x:"GNU GPL v3",b:0,fb:"Las obras derivadas distribuidas deben liberarse con GPL."},
+   {x:"MIT",b:1,fb:"Permite casi todo si conservas el aviso."},
+   {x:"Apache 2.0",b:1,fb:"Permisiva, con licencia de patentes incluida."},
+   {x:"Creative Commons BY-SA 4.0",b:0,fb:"“Compartir igual”: copyleft para contenidos."},
+   {x:"CC0",b:3,fb:"El autor renuncia a sus derechos en la medida que la ley lo permite."},
+   {x:"Contrato de licencia (EULA) de un software comercial",b:2,fb:"Uso limitado; el código no se comparte."},
+   {x:"Código en GitHub sin archivo LICENSE",b:2,fb:"Sin licencia, todos los derechos quedan reservados."}],
+  law:"Las licencias son contratos de uso sobre derechos de autor (LFDA). En México los derechos morales no se pueden renunciar, aun con CC0."},
+ {t:"choice",who:"colega",tm:["IV3"],title:"GPL en un producto cerrado",text:"Beto usó una librería con licencia GPL v3 dentro de la app que Pixelia vende como software cerrado y sin código fuente.",
+  opts:[
+   {x:"Revisar la licencia: liberar el código derivado con GPL, sustituir la librería por una permisiva o negociar una licencia comercial con su autor.",q:2,fb:"Las tres salidas resuelven el conflicto entre copyleft y software cerrado."},
+   {x:"Dejar la app cerrada y mencionar la librería en los créditos.",q:1,fb:"Dar crédito es necesario, pero la GPL exige además compartir el código derivado cuando se distribuye."},
+   {x:"Es gratis, así que se puede usar sin condiciones.",q:0,fb:"Gratis no significa sin condiciones: la GPL impone “compartir igual”."},
+   {x:"Borrar el archivo LICENSE de la librería.",q:0,fb:"Ocultar la licencia no la elimina e incumple sus condiciones."}],
+  law:"GPL v3 (copyleft): las obras derivadas que se distribuyen deben ofrecerse con la misma licencia. LFDA: las licencias son contratos sobre los derechos de autor."},
+ {t:"choice",who:"mentora",tm:["IV1"],title:"Encuesta a estudiantes",text:"Para una investigación sobre hábitos digitales, Pixelia quiere encuestar a alumnos de una secundaria y publicar nombre, escuela y respuestas.",
+  opts:[
+   {x:"Pedir consentimiento informado (con autorización de madre, padre o tutor y asentimiento de los alumnos), recabar solo lo necesario y anonimizar los resultados.",q:2,fb:"Respetas la autonomía, la proporcionalidad y la privacidad de menores."},
+   {x:"Quitar solo el nombre y publicar la escuela y el grupo.",q:1,fb:"Reduces el riesgo, pero escuela y grupo pueden reidentificar a cada alumno."},
+   {x:"Publicar todo; las respuestas no son secretas.",q:0,fb:"Exhibe datos de menores sin consentimiento."},
+   {x:"Completar los perfiles con lo que se vea en sus redes sociales.",q:0,fb:"Que algo sea visible no autoriza a usarlo para otro fin."}],
+  law:"LFPDPPP: consentimiento, finalidad y proporcionalidad. Ley General de los Derechos de Niñas, Niños y Adolescentes: derecho a la intimidad y al interés superior de la niñez."},
+ {t:"choice",who:"jefe",tm:["IV2","II4"],title:"La publicación de una empleada",text:"Una empleada publicó en su perfil personal que un cliente de Pixelia “es un tacaño”, mencionando su nombre. Don Ramiro quiere despedirla ahora mismo.",
+  opts:[
+   {x:"Propongo una política de redes sociales clara: cuentas personales y oficiales, no revelar datos de clientes ni información confidencial, respeto y un canal para quejas, con medidas proporcionales.",q:2,fb:"Equilibras la libertad de expresión con la protección de terceros y de la empresa."},
+   {x:"Prohibir a todo el equipo usar redes sociales.",q:1,fb:"Evita el problema, pero es desproporcionado y limita derechos sin necesidad."},
+   {x:"Despedirla de inmediato sin escucharla.",q:0,fb:"Una sanción sin procedimiento ni proporcionalidad es injusta y puede ser ilegal."},
+   {x:"No hacer nada: en sus redes personales todo se permite.",q:0,fb:"La libertad de expresión tiene límites: la vida privada y los derechos de terceros."}],
+  law:"Arts. 6 y 7 constitucionales: la libertad de expresión tiene como límites los derechos de terceros y la vida privada. Código de conducta y procedimientos disciplinarios internos."},
+ {t:"choice",who:"jefe",tm:["IV4"],title:"Patrones oscuros en la tienda",text:"Para la tienda en línea de Café Tlayuca, Don Ramiro quiere ocultar el costo de envío hasta el último paso, dejar premarcada una suscripción y poner un botón de cancelar casi invisible.",
+  opts:[
+   {x:"Mostrar el precio total con envío desde el inicio, casillas sin marcar, cancelación fácil y los datos del proveedor.",q:2,fb:"Informas con claridad y evitas prácticas engañosas."},
+   {x:"Mostrar el envío desde el inicio, pero dejar la casilla premarcada.",q:1,fb:"Mejoras el precio, pero una suscripción premarcada sigue induciendo a error."},
+   {x:"Hacerlo: es solo marketing.",q:0,fb:"Ocultar costos y dificultar la cancelación engaña al consumidor."},
+   {x:"Poner las condiciones en letra muy pequeña al final.",q:0,fb:"La información debe ser clara y visible, no escondida."}],
+  law:"LFPC art. 76 Bis (transacciones por medios electrónicos: datos del proveedor, información clara y no engañosa) y art. 32 (publicidad veraz)."},
+ {t:"choice",who:"cliente",tm:["IV5","IV3"],title:"La voz de la locutora",text:"La Sra. Paz quiere que una IA clone la voz de una locutora para los anuncios de su clínica. La locutora no ha firmado nada.",
+  opts:[
+   {x:"Pedir su autorización expresa por contrato (alcance, duración y pago), y avisar cuando el contenido sea sintético.",q:2,fb:"Respetas sus derechos como intérprete y la transparencia hacia el público."},
+   {x:"Pedirle permiso por mensaje sin definir cómo ni cuánto se usará.",q:1,fb:"Hay intención de consentir, pero sin condiciones claras no protege a ninguna de las partes."},
+   {x:"Usarla: la voz de una persona pública es de todos.",q:0,fb:"Ser conocida no da derecho a que otros usen su voz con fines comerciales."},
+   {x:"Cambiar un poco el tono para no pagar.",q:0,fb:"Imitarla para evadir el consentimiento sigue aprovechando su trabajo."}],
+  law:"LFDA art. 116 (artistas intérpretes, incluidos narradores) y art. 87 (uso de la imagen con consentimiento expreso). Recomendación de la UNESCO: transparencia en contenidos generados con IA."},
+ {t:"choice",who:"jefe",tm:["IV5","II7"],title:"Entrenar con datos de clientes",text:"Pixelia quiere subir los historiales de compra y los correos de los clientes a un chatbot de IA externo para “entrenarlo”.",
+  opts:[
+   {x:"Verificar que la finalidad esté en el aviso de privacidad, minimizar o anonimizar los datos, revisar el contrato con el proveedor y las medidas de seguridad; si no está previsto, pedir consentimiento.",q:2,fb:"Aplicas finalidad, proporcionalidad y seguridad."},
+   {x:"Quitar nombres y correos y subir el resto.",q:1,fb:"Ayuda, pero el historial de compras puede seguir identificando a las personas."},
+   {x:"Subirlos: el proveedor es de confianza.",q:0,fb:"La confianza no sustituye finalidad, consentimiento ni contrato."},
+   {x:"Subirlos sin avisar: ya aceptaron todo al registrarse.",q:0,fb:"El consentimiento solo cubre las finalidades informadas."}],
+  law:"LFPDPPP: finalidad, proporcionalidad, medidas de seguridad y reglas para remitir o transferir datos. Recomendación de la UNESCO: privacidad en la IA."},
+ {t:"choice",who:"cliente",tm:["IV5","I6"],title:"Entrar con el rostro",text:"La Sra. Paz quiere que su clínica use reconocimiento facial para entrar. En las pruebas, el sistema falla más con personas de piel oscura.",
+  opts:[
+   {x:"Valoro si es necesario o hay opciones menos invasivas, mido el sesgo por grupos, pido consentimiento expreso y dejo una alternativa sin biometría.",q:2,fb:"Aplicas proporcionalidad, no discriminación y consentimiento."},
+   {x:"Entreno con más fotos y lo instalo.",q:1,fb:"Reducir el sesgo ayuda, pero falta evaluar si es necesario y obtener consentimiento."},
+   {x:"Lo instalo: falla solo en pocos casos.",q:0,fb:"Un error que afecta más a un grupo ya es discriminación."},
+   {x:"Lo instalo sin avisar para no asustar a los pacientes.",q:0,fb:"Tratar datos biométricos sin informar viola el principio de información."}],
+  law:"Art. 1 constitucional (no discriminación) y LFPDPPP (consentimiento y proporcionalidad). Recomendación de la UNESCO: equidad y no discriminación en la IA."},
+ {t:"choice",who:"colega",tm:["IV2","I6"],title:"La captura que se hizo viral",text:"En el grupo de la colonia circula una captura que dice que una cafetería competidora usa ingredientes caducados. Beto quiere publicarla en la cuenta de Café Tlayuca: “Nos conviene, y ya la comparte todo el mundo”.",
+  opts:[
+   {x:"Le digo que primero verifiquemos la fuente. Si no se comprueba, no la compartimos; y si ya la publicamos, la borramos y aclaramos.",q:2,fb:"Verificar antes de compartir evita desinformar y difamar."},
+   {x:"La publico con la frase “según se dice”.",q:1,fb:"Matiza, pero sigue difundiendo una acusación sin comprobar."},
+   {x:"La publico: si es falsa, la responsabilidad es de quien la creó.",q:0,fb:"Quien la comparte también participa en la difusión y responde por sus efectos."},
+   {x:"Creo otra captura “más convincente” para reforzar el mensaje.",q:0,fb:"Fabricar pruebas es desinformación deliberada."}],
+  law:"Arts. 6 y 7 constitucionales: la libertad de expresión tiene como límites los derechos de terceros y el orden público. LFPC art. 32: publicidad veraz. Código ACM/IEEE-CS: honestidad con el público."},
+ {t:"choice",who:"jefe",tm:["IV4"],title:"Promociones no pedidas",text:"Don Ramiro quiere enviar correos y mensajes de promoción a toda la lista de clientes, incluso a quienes pidieron no recibir publicidad. “Que se quejen después”, dice.",
+  opts:[
+   {x:"Enviar solo a quienes no se opusieron, identificar claramente al proveedor y ofrecer una forma fácil de darse de baja.",q:2,fb:"Respetas la decisión de los consumidores y la información que debe llevar la publicidad."},
+   {x:"Enviar a todos, pero poner un enlace de baja al final.",q:1,fb:"Ofrecer la baja ayuda, pero no justifica escribirle a quien ya se había negado."},
+   {x:"Enviar a toda la lista, sin avisos.",q:0,fb:"Ignora el derecho del consumidor a no ser molestado con fines publicitarios."},
+   {x:"Comprar una lista de correos de terceros para llegar a más gente.",q:0,fb:"Esas personas no autorizaron recibir tu publicidad, y además se compraron sus datos sin su consentimiento."}],
+  law:"LFPC arts. 17 y 18: el consumidor puede exigir que su información no se use con fines publicitarios (Registro Público de Consumidores). LFPDPPP: oposición y finalidad."}
+ 
+ ]},
+{name:"Azotea · Auditoría final", unit:"Repaso de las unidades I a IV", final:true,
+ intro:"El auditor externo AUDIT-0 revisa todo. Tienes 40 segundos por pregunta. Si se acaba el tiempo, cuenta como error.",
+ concepts:[["Reglas","7 preguntas rápidas de las cuatro unidades."],["Tiempo","40 segundos por pregunta."],["Confianza","3 corazones: si los pierdes, repites la auditoría."]],
+ ch:[
+ 
+ {t:"choice",who:"audit",tm:["II7"],title:"Autoridad de datos",text:"Desde 2025, ¿quién vigila la protección de datos personales en posesión de particulares?",opts:[{x:"El INAI",q:0,fb:"El INAI se extinguió en marzo de 2025."},{x:"La Secretaría Anticorrupción y Buen Gobierno",q:2,fb:"Asumió esas funciones con la nueva LFPDPPP."},{x:"La PROFECO",q:0,fb:"La PROFECO protege al consumidor."},{x:"La Secretaría de la Función Pública",q:1,fb:"Fue el nombre anterior de la dependencia que hoy es la Secretaría Anticorrupción y Buen Gobierno."}],law:"LFPDPPP, DOF 20-03-2025."},
+ {t:"choice",who:"audit",tm:["II8"],title:"Vigencia de los derechos",text:"En México, ¿cuánto duran los derechos patrimoniales de una obra después de la muerte de su autor?",opts:[{x:"100 años",q:2,fb:"La LFDA los protege durante la vida del autor y 100 años después."},{x:"75 años",q:1,fb:"Fue el plazo anterior a la reforma de 2003; hoy son 100."},{x:"20 años",q:0,fb:"Es el plazo de una patente, no de derechos de autor."},{x:"Hasta que el autor muere",q:0,fb:"Los derechos patrimoniales continúan para sus herederos."}],law:"LFDA art. 29."},
+ {t:"choice",who:"audit",tm:["II8","I5"],title:"Derecho moral",text:"¿Cuál describe el derecho moral del autor en México?",opts:[{x:"Perpetuo, inalienable, imprescriptible e irrenunciable",q:2,fb:"Es un derecho unido al autor que no se vende ni se pierde."},{x:"Dura la vida del autor y después se extingue",q:1,fb:"Se acerca, pero el derecho moral es perpetuo."},{x:"Se transfiere al empleador junto con el código",q:0,fb:"Al empleador pasan los derechos patrimoniales, no los morales."},{x:"Se puede renunciar en un contrato",q:0,fb:"Es irrenunciable."}],law:"LFDA art. 19."},
+ {t:"choice",who:"audit",tm:["III3"],title:"Convenio de Budapest",text:"¿Qué es el Convenio de Budapest?",opts:[{x:"Un tratado del Consejo de Europa (2001) contra la ciberdelincuencia, abierto a otros países",q:2,fb:"Es el principal tratado internacional sobre delitos informáticos."},{x:"Un tratado del Consejo de Europa, pero sobre protección de datos personales",q:1,fb:"Confundes el tema: ese es otro instrumento."},{x:"Una ley mexicana sobre delitos informáticos",q:0,fb:"Es un tratado internacional, no una ley de México."}],law:"Consejo de Europa, 2001. México es observador."},
+ {t:"choice",who:"audit",tm:["II7"],title:"Dato sensible",text:"¿Cuál de estos es un dato personal sensible?",opts:[{x:"El estado de salud de una persona",q:2,fb:"Afecta su esfera más íntima y exige consentimiento expreso."},{x:"El domicilio de entrega",q:1,fb:"Es dato personal, pero no sensible."},{x:"El total de ventas del mes",q:0,fb:"No identifica a nadie."},{x:"La temperatura del servidor",q:0,fb:"Es un dato técnico."}],law:"LFPDPPP: datos sensibles."},
+ {t:"choice",who:"audit",tm:["II8","IV3"],title:"Protección del software",text:"¿Cómo se protege normalmente el código de un programa en México?",opts:[{x:"Por derecho de autor, desde su creación; el registro en INDAUTOR da prueba, pero no es requisito",q:2,fb:"El software se protege como obra literaria."},{x:"Por derecho de autor, pero solo si se registra en INDAUTOR",q:1,fb:"La protección nace con la creación; el registro es declarativo."},{x:"Con una patente del IMPI, como todo software",q:0,fb:"Los programas de computación en sí mismos no se patentan."},{x:"No se protege: el software es libre por naturaleza",q:0,fb:"Sí se protege."}],law:"LFDA arts. 101 y 102."},
+ {t:"choice",who:"audit",tm:["IV3"],title:"Copyleft",text:"¿Qué distingue al copyleft?",opts:[{x:"Lo derivado debe compartirse con la misma licencia",q:2,fb:"Es la condición de “compartir igual”."},{x:"Permite uso comercial sin condiciones",q:1,fb:"Eso describe más bien a las licencias permisivas."},{x:"Prohíbe cualquier modificación",q:0,fb:"Al contrario, permite modificar."},{x:"Es lo mismo que dominio público",q:0,fb:"El copyleft conserva derechos y los usa para exigir compartir."}],law:"GPL y CC BY-SA."},
+ {t:"choice",who:"audit",tm:["III7","IV5"],title:"IA y riesgo",text:"En el Reglamento (UE) 2024/1689, ¿cómo se clasifica una IA que filtra candidatos a un empleo?",opts:[{x:"Alto riesgo",q:2,fb:"La selección de personal está entre los usos de alto riesgo."},{x:"Riesgo limitado: solo exige avisar que se usa IA",q:1,fb:"La transparencia es parte de los requisitos, pero hay más."},{x:"Riesgo mínimo, sin obligaciones",q:0,fb:"Afecta oportunidades de las personas."}],law:"Reglamento (UE) 2024/1689."},
+ {t:"choice",who:"audit",tm:["II5","II3"],title:"Derecho de petición",text:"Un ciudadano entrega a una autoridad un escrito respetuoso y pacífico. Según el artículo 8 constitucional, ¿qué debe hacer la autoridad?",opts:[{x:"Responder por escrito y en breve término",q:2,fb:"El artículo 8 obliga a dar una respuesta escrita."},{x:"Responder por escrito, pero sin plazo alguno",q:1,fb:"Debe ser en breve término."},{x:"Responder solo si el escrito lo firma un abogado",q:0,fb:"Cualquier persona puede ejercerlo."},{x:"No responder si la petición es crítica",q:0,fb:"La crítica respetuosa también obliga a responder."}],law:"Art. 8 constitucional."},
+ {t:"choice",who:"audit",tm:["II7","II6"],title:"Derechos ARCO",text:"¿Qué significan las siglas ARCO?",opts:[{x:"Acceso, Rectificación, Cancelación y Oposición",q:2,fb:"Son los cuatro derechos de la persona titular de los datos."},{x:"Acceso, Rectificación, Cancelación y Olvido",q:1,fb:"La ley dice Oposición, no Olvido."},{x:"Autorización, Registro, Control y Opinión",q:0,fb:"No corresponden a los derechos de protección de datos."},{x:"Archivo, Respaldo, Cifrado y Obligación",q:0,fb:"Son términos técnicos de seguridad, no los derechos."}],law:"Art. 16 constitucional y LFPDPPP."}
+ 
+ ]}
+];
+
+/* ====== Temario de la asignatura E-ELTI-3 ====== */
+const TEMARIO=[
+ {u:"Unidad I · Fundamentos de la ética en las TIC",t:[["I1","Conceptos básicos: moral, valores, principios y dilemas éticos"],["I2","Ética en las TIC: definición, importancia y desafíos"],["I3","Ética para empleados y usuarios de TI"],["I4","Ética en el desarrollo de software"],["I5","Elementos éticos: privacidad, seguridad, responsabilidad, propiedad intelectual y acceso equitativo"],["I6","Dilemas éticos: ciberacoso, plagio, discriminación y desinformación"],["I7","Toma de decisiones éticas"],["I8","Cumplimiento normativo: políticas y procedimientos"]]},
+ {u:"Unidad II · Datos personales y derecho de la propiedad",t:[["II1","El derecho de la información"],["II2","El régimen jurídico de la información en México"],["II3","Marco constitucional"],["II4","Libertad de expresión"],["II5","Derecho de petición"],["II6","Privacidad de datos"],["II7","Protección de datos"],["II8","Propiedad intelectual y derechos de autor en el ámbito digital"],["II9","Revisión de código"]]},
+ {u:"Unidad III · Delitos informáticos",t:[["III1","Responsabilidad social y ambiental"],["III2","Delitos informáticos: definición, tipos, penas y prevención"],["III3","Normatividad nacional e internacional de los delitos informáticos"],["III4","Delitos contra el patrimonio: estafas, defraudaciones y daños"],["III5","Delitos contra la propiedad intelectual"],["III6","Las tecnologías como medios de realización de delitos"],["III7","Normas y leyes nacionales e internacionales en la inteligencia artificial"],["III8","Cumplimiento normativo"]]},
+ {u:"Unidad IV · Aplicaciones de la ética y la legislación en las TIC",t:[["IV1","Ética y responsabilidad en la investigación en línea"],["IV2","Ética en el uso de las redes sociales"],["IV3","Propiedad industrial, licenciamiento y derechos de autor (copyright y copyleft)"],["IV4","Comercio electrónico y protección al consumidor"],["IV5","Inteligencia artificial y ética: sesgos, discriminación y privacidad"]]}
+];
+function coverage(){const m={};U.forEach((l,li)=>l.ch.forEach(c=>(c.tm||[]).forEach(k=>{(m[k]=m[k]||[]).push(`${c.title} (${l.final?"Azotea":"P"+(li+1)})`)})));return m}
+{const f=U[U.length-1];f.concepts[0][1]=f.ch.length+" preguntas rápidas de las cuatro unidades."}
+/* fin temario */
+const PEOPLE={
+ mentora:{n:"Lic. Itzel Ramos · abogada de TI y mentora",c:"#b8a4ff",h:"#2a1a14",s:"#c98a5e",hair:"long"},
+ jefe:{n:"Don Ramiro · director de Pixelia",c:"#ff5a4e",h:"#cfcfcf",s:"#e0a77a",hair:"bald"},
+ colega:{n:"Beto · compañero desarrollador",c:"#3ddc97",h:"#1a1a1a",s:"#a8693f",hair:"spiky"},
+ cliente:{n:"Sra. Paz · clienta",c:"#ffc93c",h:"#5a2b1a",s:"#f0c09a",hair:"bun"},
+ audit:{n:"AUDIT-0 · auditor externo",c:"#8fd3ff",robot:true}
+};
+
+/* ====== Utilidades ====== */
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i);
+const maxPts=U.reduce((t,l)=>t+l.ch.length*100,0);
+const BANK=U.flatMap((l,li)=>l.ch.filter(c=>c.t==="choice").map(c=>({c,li})));
+const COL=[{c:"#ff5a4e",keys:"qwer"},{c:"#4aa8ff",keys:"uiop"},{c:"#ffc93c",keys:"zxcv"},{c:"#3ddc97",keys:"bnm,"}];
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Sonido (Web Audio, se activa después de un clic) */
+let AC=null,SND=true;
+function tone(seq){if(!SND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const t=AC.currentTime;
+ seq.forEach(([f,d,st,type])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||"triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,t+st);g.gain.exponentialRampToValueAtTime(.16,t+st+.02);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g);g.connect(AC.destination);o.start(t+st);o.stop(t+st+d+.05)})}catch(e){}}
+const SFX={ok:()=>tone([[660,.12,0],[880,.2,.1]]),mid:()=>tone([[520,.18,0]]),bad:()=>tone([[220,.22,0,"sawtooth"],[160,.3,.14,"sawtooth"]]),tick:()=>tone([[1100,.05,0,"square"]]),pop:()=>tone([[440,.07,0]]),win:()=>tone([[523,.14,0],[659,.14,.14],[784,.14,.28],[1046,.4,.42]])};
+
+/* Efectos visuales */
+function confetti(n=120){if(RM)return;const cv=document.createElement("canvas");cv.className="confetti";document.body.appendChild(cv);
+ const W=cv.width=innerWidth,H=cv.height=innerHeight,x=cv.getContext("2d"),cols=["#ff5a4e","#ffc93c","#b8a4ff","#3ddc97","#4aa8ff"];
+ const ps=range(n).map(()=>({x:W/2+(Math.random()-.5)*W*.4,y:H*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*15-5,r:Math.random()*7+4,c:cols[Math.floor(Math.random()*5)],a:Math.random()*6,va:(Math.random()-.5)*.3}));
+ let f=0;const step=()=>{x.clearRect(0,0,W,H);ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<120)requestAnimationFrame(step);else cv.remove()};step()}
+function floatPts(txt,el){if(!el)return;const r=el.getBoundingClientRect(),d=document.createElement("div");d.className="floatpts";d.textContent=txt;d.style.left=(r.left+r.width/2+window.scrollX)+"px";d.style.top=(r.top+window.scrollY)+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),1150)}
+function shake(){const p=app.querySelector(".panel");if(p&&!RM){p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake")}}
+
+const heart=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3 1.6-1.8 3.1-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="${on?"#ff5a4e":"none"}" stroke="${on?"#ff5a4e":"#6c5a92"}" stroke-width="2"/></svg>`;
+const SH=['<path d="M12 3l10 18H2z"/>','<path d="M12 1.5l10.5 10.5L12 22.5 1.5 12z"/>','<circle cx="12" cy="12" r="10"/>','<rect x="3" y="3" width="18" height="18" rx="2"/>'];
+const shape=i=>`<svg viewBox="0 0 24 24" class="shp" aria-hidden="true"><g fill="#1b1033" opacity=".85">${SH[i]}</g></svg>`;
+const LET="ABCD";
+
+/* Tarjetas de respuesta de colores (batalla y en vivo) */
+function tiles(opts,perm,m){m=m||{};const tag=m.act?"button":"div";
+ return `<div class="tiles">${perm.map((oi,d)=>{const op=opts[oi];let cl="";if(m.reveal)cl=op.q===2?" right":op.q===1?" half":" dim";
+  return `<${tag} class="tile t${d}${cl}" ${m.act?`data-act="${m.act}" data-v="${d}" aria-label="Opción ${LET[d]}"`:""}>${shape(d)}<span><b>${LET[d]}.</b> ${esc(op.x)}</span>${m.reveal&&m.dist?`<em>${m.dist[oi]||0}</em>`:""}</${tag}>`}).join("")}</div>`}
+
+function avatar(k){
+ const p=PEOPLE[k];
+ if(p.robot) return `<svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44" fill="#36225e"/><rect x="22" y="22" width="44" height="36" rx="10" fill="${p.c}"/><rect x="22" y="40" width="44" height="18" fill="#000" opacity=".12"/><circle cx="35" cy="38" r="5" fill="#1b1033"/><circle cx="53" cy="38" r="5" fill="#1b1033"/><rect x="34" y="48" width="20" height="4" rx="2" fill="#1b1033"/><line x1="44" y1="22" x2="44" y2="12" stroke="${p.c}" stroke-width="3"/><circle cx="44" cy="11" r="4" fill="#ffc93c"/><rect x="26" y="62" width="36" height="26" rx="8" fill="${p.c}"/></svg>`;
+ const hair={long:`<path d="M24 40c0-16 9-24 20-24s20 8 20 24v22H56V40H32v22h-8z" fill="${p.h}"/>`,bald:`<path d="M27 36c2-4 5-6 7-6M61 36c-2-4-5-6-7-6" stroke="${p.h}" stroke-width="5" fill="none" stroke-linecap="round"/>`,spiky:`<path d="M27 34l4-14 6 8 5-11 5 11 6-8 4 14z" fill="${p.h}"/>`,bun:`<circle cx="44" cy="15" r="8" fill="${p.h}"/><path d="M27 36c0-11 7-17 17-17s17 6 17 17c-5-6-11-8-17-8s-12 2-17 8z" fill="${p.h}"/>`}[p.hair];
+ return `<svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44" fill="#36225e"/><clipPath id="cl${k}"><circle cx="44" cy="44" r="44"/></clipPath><g clip-path="url(#cl${k})"><path d="M14 92c2-18 14-28 30-28s28 10 30 28z" fill="${p.c}"/><path d="M14 92c2-18 14-28 30-28v28z" fill="#000" opacity=".12"/>${k==="jefe"?'<path d="M44 66l-4 6 4 16 4-16z" fill="#1b1033"/>':""}<rect x="38" y="54" width="12" height="12" fill="${p.s}"/><circle cx="44" cy="40" r="17" fill="${p.s}"/>${hair}<circle cx="38" cy="41" r="2.2" fill="#1b1033"/><circle cx="50" cy="41" r="2.2" fill="#1b1033"/><path d="M39 48q5 4 10 0" stroke="#1b1033" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>`;
+}
+
+/* ====== Estado del modo historia ====== */
+const S={screen:"home",alias:"",lvl:0,qi:0,hearts:3,lvlScore:0,best:{},done:{},log:[],cur:null,ans:null,timer:null,left:40,total:0,streak:0,bestStreak:0,fifty:false,hide:[]};
+
+function tower(){
+ const W=320,floors=5,fh=62,base=400,top=base-floors*fh;
+ let g=`<svg class="tower" viewBox="0 0 ${W} 430" role="img" aria-label="Edificio de Pixelia Labs: ${Object.keys(S.done).length} de 5 plantas aprobadas">`;
+ g+=`<rect width="${W}" height="430" fill="#1b1033"/>`;
+ let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<34;i++)g+=`<circle cx="${(r()*W).toFixed(1)}" cy="${(r()*200).toFixed(1)}" r="${(r()*1.6+.4).toFixed(1)}" fill="#fff7f0" opacity="${(r()*.6+.2).toFixed(2)}"/>`;
+ g+=`<circle cx="262" cy="56" r="26" fill="#ffc93c"/><circle cx="274" cy="48" r="24" fill="#1b1033"/>`;
+ g+=`<path d="M0 360l40-30 30 18 40-40 20 52z" fill="#291849"/><path d="M200 380l50-50 40 26 30-24v58z" fill="#291849"/>`;
+ g+=`<rect x="70" y="${top-24}" width="180" height="${base-top+24}" fill="#36225e"/><rect x="210" y="${top-24}" width="40" height="${base-top+24}" fill="#000" opacity=".18"/><rect x="70" y="${top-24}" width="4" height="${base-top+24}" fill="#b8a4ff" opacity=".35"/>`;
+ g+=`<rect x="100" y="${top-52}" width="120" height="24" rx="5" fill="#ff5a4e"/><text x="160" y="${top-35}" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="13" fill="#1b0b0b">PIXELIA LABS</text><line x1="112" y1="${top-28}" x2="112" y2="${top-24}" stroke="#ff5a4e" stroke-width="3"/><line x1="208" y1="${top-28}" x2="208" y2="${top-24}" stroke="#ff5a4e" stroke-width="3"/>`;
+ for(let f=0;f<floors;f++){
+  const y=base-(f+1)*fh+12,lit=S.done[f],cur=(S.screen!=="home"&&S.lvl===f);
+  g+=`<rect x="70" y="${base-(f+1)*fh}" width="180" height="2" fill="#1b1033" opacity=".5"/>`;
+  for(let w=0;w<5;w++){const x=84+w*32;g+=`<rect x="${x}" y="${y}" width="22" height="34" rx="3" fill="${lit?"#ffc93c":cur?"#b8a4ff":"#24163f"}"/>${lit?`<rect x="${x}" y="${y}" width="22" height="8" rx="3" fill="#fff" opacity=".35"/>`:""}`}
+ }
+ g+=`<rect x="140" y="${base-40}" width="40" height="40" fill="#ff5a4e"/><rect x="158" y="${base-40}" width="4" height="40" fill="#1b1033" opacity=".4"/>`;
+ g+=`<rect x="0" y="${base}" width="${W}" height="30" fill="#140b27"/><rect x="0" y="${base}" width="${W}" height="3" fill="#4b3678"/>`;
+ const pf=Math.min(S.lvl,4),py=(S.screen==="home")?base-4:base-pf*fh-6,px=(S.screen==="home")?118:256;
+ g+=`<g transform="translate(${px} ${py})"><ellipse cx="0" cy="2" rx="9" ry="2.5" fill="#000" opacity=".35"/><rect x="-6" y="-22" width="12" height="20" rx="4" fill="#ff5a4e"/><circle cx="0" cy="-29" r="7" fill="#c98a5e"/><path d="M-7 -30c0-6 3-9 7-9s7 3 7 9c-3-3-5-3-7-3s-4 0-7 3z" fill="#2a1a14"/><rect x="5" y="-16" width="9" height="7" rx="1" fill="#b8a4ff"/></g>`;
+ return g+`</svg>`;
+}
+
+function hud(){
+ const inGame=["brief","play"].includes(S.screen),story=["map","brief","play","result","fail","end"].includes(S.screen);
+ document.getElementById("hud-pts").textContent=story?`Puntos: ${S.total+(inGame?S.lvlScore:0)} / ${maxPts}`:"";
+ document.getElementById("hud-streak").textContent=inGame&&S.streak>=2?`Racha ×${S.streak}`:"";
+ document.getElementById("hud-hearts").innerHTML=inGame?[0,1,2].map(i=>heart(i<S.hearts)).join(""):"";
+ document.getElementById("back").hidden=S.screen==="home";
+ const sb=document.getElementById("snd");sb.textContent=SND?"Sonido: sí":"Sonido: no";sb.setAttribute("aria-pressed",SND);
+}
+function stars(p){return p>=.9?"★★★":p>=.7?"★★☆":"★☆☆"}
+function totalBest(){return Object.values(S.best).reduce((a,b)=>a+b,0)}
+const ICON={story:`<svg viewBox="0 0 24 24"><path d="M5 21V5l7-3 7 3v16" fill="none" stroke="#1b0b0b" stroke-width="2.4"/><path d="M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4" stroke="#1b0b0b" stroke-width="2.4"/></svg>`,
+ battle:`<svg viewBox="0 0 24 24"><path d="M4 4l9 9M20 4l-9 9M7 17l-3 3M17 17l3 3" stroke="#1b0b0b" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+ live:`<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5" fill="none" stroke="#1b0b0b" stroke-width="2.4"/><circle cx="12" cy="10" r="3" fill="#1b0b0b"/><path d="M2 8a10 10 0 0 0 0 8M22 8a10 10 0 0 1 0 8" stroke="#1b0b0b" stroke-width="2" fill="none"/></svg>`};
+
+/* ====== Pantallas ====== */
+const V={
+home(){return `<div class="split pop">
+ <div>${tower()}</div>
+ <div><h1>Expediente TIC: El caso Pixelia</h1>
+ <p class="lead">Ética y legislación de las TI convertidas en juego: decide como desarrolladora en una startup, compite contra tu salón y demuestra que sabes qué dice la ley.</p>
+ <div class="modes">
+  <button class="mode" data-act="start"><span class="ic" style="background:#ff5a4e">${ICON.story}</span><span><b>Modo historia</b><span class="small">Individual · 4 plantas y auditoría final · ${U.reduce((t,l)=>t+l.ch.length,0)} retos con retroalimentación</span></span></button>
+  <button class="mode" data-act="bsetup"><span class="ic" style="background:#ffc93c">${ICON.battle}</span><span><b>Batalla en el salón</b><span class="small">2 a 4 equipos en una sola pantalla o proyector · contra reloj · cartas de evento</span></span></button>
+   </div>
+ <div class="links"><button class="linkbtn" data-act="help">Cómo se juega</button><button class="linkbtn" data-act="temario">Temario cubierto</button><button class="linkbtn" data-act="privacy">Aviso de privacidad</button><button class="linkbtn" data-act="credits">Créditos y licencias</button></div>
+ </div></div>`},
+help(){return `<div class="panel doc pop" style="max-width:820px;margin:auto"><h2>Cómo se juega</h2>
+ <h3>Modo historia</h3><p>El edificio tiene cuatro plantas, una por unidad de la asignatura, y una azotea con la auditoría final contra reloj. Cada planta se desbloquea al aprobar la anterior.</p>
+ <ul><li><b>Retos:</b> decisiones, clasificaciones, relaciones y ordenamientos.</li><li><b>Puntos:</b> cada reto vale 100. La mejor respuesta da 100; una a medias, 50.</li><li><b>Confianza:</b> 3 corazones por planta. Una decisión grave cuesta uno. Sin corazones, repites la planta.</li><li><b>Racha:</b> encadena respuestas perfectas para ganar confeti y presumir tu racha máxima en la constancia.</li><li><b>Comodín 50/50:</b> una vez por planta elimina opciones incorrectas en un reto de decisión.</li><li>Después de cada respuesta ves el fundamento ético o legal.</li></ul>
+ <h3>Batalla en el salón</h3><p>Proyecten el juego. Todos ven la misma pregunta y cada equipo responde en secreto con sus teclas o sus botones. Acertar rápido da más puntos (hasta 1,000). Cada 3 preguntas, el equipo en último lugar recibe una carta de evento, y algunas ponen a prueba su ética.</p>
+ <h3>Navegación</h3><p>El botón <b>← Atrás</b> de la barra superior te regresa a la pantalla anterior. Si sales de una planta o de una batalla en curso, te pedirá confirmar porque se pierde ese avance.</p>
+ <h3>Teclado</h3><p>Modo historia: teclas 1 a 4 y Enter. Batalla: cada equipo usa las teclas que aparecen en su tarjeta.</p>
+ <button class="btn go" data-act="home">Volver</button></div>`},
+privacy(){return `<div class="panel doc pop" style="max-width:820px;margin:auto"><h2>Aviso de privacidad</h2>
+ <p class="small">Última actualización: ${esc(TEAM.version)}</p>
+ <h3>Responsable</h3><p>El equipo de estudiantes de la UTEZ que desarrolló este juego (grupo ${esc(TEAM.grupo)}): ${TEAM.integrantes.map(esc).join(", ")}. Contacto: ${esc(TEAM.contacto)}.</p>
+ <h3>Datos que se recaban</h3><p>El equipo no recaba ni guarda datos personales. El juego no pide registro, no usa cookies, no usa analítica y no guarda información en el navegador.</p>
+ <ul><li><b>Alias (modo historia):</b> opcional; solo se muestra en tu constancia mientras la pestaña está abierta.</li><li><b>Nombres de equipo (batalla):</b> se quedan en la pantalla donde se juega y se borran al recargar.</li></ul>
+ <h3>Terceros</h3><ul><li>La tipografía Rubik se descarga de Google Fonts; Google recibe datos técnicos de la conexión, como la dirección IP. Consulta su <a href="https://policies.google.com/privacy?hl=es" target="_blank" rel="noopener">política de privacidad</a>.</li></ul>
+ <h3>Derechos ARCO</h3><p>Como el equipo no almacena datos tuyos, no hay información que consultar, corregir o cancelar. Si tienes dudas, escribe al contacto del equipo.</p>
+ <h3>Fundamento</h3><p>Ley Federal de Protección de Datos Personales en Posesión de los Particulares (DOF 20-03-2025).</p>
+ <button class="btn" data-act="home">Volver</button></div>`},
+credits(){return `<div class="panel doc pop" style="max-width:860px;margin:auto"><h2>Créditos y licencias</h2>
+ <h3>Equipo</h3><p>${TEAM.integrantes.map(esc).join("<br>")}<br>Grupo ${esc(TEAM.grupo)} · Ética y Legislación en Tecnologías de la Información · UTEZ</p>
+ <h3>Licencia de este proyecto</h3><ul><li><b>Código fuente:</b> licencia MIT. Puedes usarlo, copiarlo y modificarlo conservando el aviso de autoría.</li><li><b>Textos, casos e ilustraciones:</b> Creative Commons Atribución-CompartirIgual 4.0 (CC BY-SA 4.0).</li><li>Los derechos morales del equipo como autores se conservan (LFDA art. 19).</li></ul>
+ <pre class="small" style="white-space:pre-wrap;background:#140b27;padding:12px;border-radius:10px">MIT License · Copyright (c) 2026 ${esc(TEAM.integrantes.join(", "))}
+Se concede permiso, sin cargo, a cualquier persona que obtenga una copia de este software para usarlo, copiarlo, modificarlo, fusionarlo, publicarlo y distribuirlo, siempre que este aviso se incluya en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO.</pre>
+ <h3>Recursos de terceros</h3><ul>
+ <li>Tipografía <a href="https://fonts.google.com/specimen/Rubik" target="_blank" rel="noopener">Rubik</a>, de Hubert y Fischer, bajo SIL Open Font License 1.1, servida por Google Fonts.</li>
+ <li>Ilustraciones, personajes, edificio, efectos de sonido (sintetizados con Web Audio) y confeti: creados por el equipo. Pixelia Labs, Café Tlayuca y todos los personajes son ficticios.</li>
+ <li>Las mecánicas de competencia se inspiran en juegos de preguntas de aula como Kahoot y Blooket; no se usa código, marcas ni gráficos de esas plataformas.</li>
+ <li>Textos de leyes citados: los textos legislativos no son objeto de protección del derecho de autor (LFDA art. 14).</li>
+ <li>Se utilizó un asistente de inteligencia artificial (Claude, de Anthropic) como apoyo en la programación y redacción; el equipo revisó y validó los contenidos.</li></ul>
+ <h3>Fuentes consultadas</h3><ul>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/cpeum.htm" target="_blank" rel="noopener">Constitución Política de los Estados Unidos Mexicanos</a> (arts. 1, 6, 7, 8 y 16)</li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/lfpdppp.htm" target="_blank" rel="noopener">Ley Federal de Protección de Datos Personales en Posesión de los Particulares (2025)</a></li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/lgtaip.htm" target="_blank" rel="noopener">Ley General de Transparencia y Acceso a la Información Pública (2025)</a></li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/lfda.htm" target="_blank" rel="noopener">Ley Federal del Derecho de Autor</a></li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/lfppi.htm" target="_blank" rel="noopener">Ley Federal de Protección a la Propiedad Industrial</a></li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/cpf.htm" target="_blank" rel="noopener">Código Penal Federal</a> (arts. 199 Octies, 211 bis 1 a 7, 386 y 424 bis)</li>
+ <li><a href="https://www.diputados.gob.mx/LeyesBiblio/ref/lfpc.htm" target="_blank" rel="noopener">Ley Federal de Protección al Consumidor</a> (art. 76 Bis)</li>
+ <li><a href="https://www.acm.org/code-of-ethics" target="_blank" rel="noopener">ACM Code of Ethics and Professional Conduct</a></li>
+ <li><a href="https://www.unesco.org/es/artificial-intelligence/recommendation-ethics" target="_blank" rel="noopener">UNESCO, Recomendación sobre la ética de la inteligencia artificial</a></li>
+ <li><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" target="_blank" rel="noopener">Reglamento (UE) 2024/1689 de Inteligencia Artificial</a></li>
+ <li><a href="https://www.coe.int/en/web/cybercrime/the-budapest-convention" target="_blank" rel="noopener">Consejo de Europa, Convenio de Budapest</a></li>
+ <li><a href="https://www.gnu.org/licenses/licenses.es.html" target="_blank" rel="noopener">GNU, Licencias</a> y <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">Creative Commons BY-SA 4.0</a></li></ul>
+ <button class="btn" data-act="home">Volver</button></div>`},
+map(){const all=Object.keys(S.done).length;return `<div class="split pop"><div>${tower()}</div><div>
+ <h2>Elige planta</h2><p class="lead">Aprueba cada planta para encender sus ventanas y subir a la siguiente.</p>
+ <div class="field" style="margin-top:0"><label for="alias">Alias para tu constancia (opcional)</label><input id="alias" maxlength="30" value="${esc(S.alias)}" placeholder="Ej. DevMorelos" autocomplete="off"><span class="small">Solo se usa en esta pestaña; no se guarda ni se envía.</span></div>
+ <div class="floors">${range(U.length).reverse().map(i=>{const l=U[i],open=i===0||S.done[i-1],d=S.done[i],p=d?S.best[i]/(l.ch.length*100):0;
+  return `<button class="floor${d?" done":""}" data-act="enter" data-v="${i}" ${open?"":"disabled"}><span class="num">${l.final?"A":i+1}</span><span><b>${esc(l.name)}</b><span class="small">${esc(l.unit)}</span></span><span class="stars">${d?stars(p):open?"Abierta":"Bloqueada"}</span></button>`}).join("")}</div>
+ ${all===5?`<p style="margin-top:16px"><button class="btn go" data-act="end">Ver mi constancia</button></p>`:""}
+ </div></div>`},
+brief(){const l=U[S.lvl];return `<div class="panel pop"><p class="small">${esc(l.unit)}</p><h2>${esc(l.name)}</h2>
+ <div class="scene">${avatar(l.final?"audit":"mentora")}<div><div class="who">${esc(PEOPLE[l.final?"audit":"mentora"].n)}</div><div class="bubble">${esc(l.intro)}</div></div></div>
+ <h3>${l.final?"Reglas de la auditoría":"Expediente de la unidad"}</h3>
+ <div class="cards">${l.concepts.map(c=>`<div class="card"><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join("")}</div>
+ <div class="row"><button class="btn go" data-act="begin">Comenzar</button><button class="btn" data-act="map">Volver al edificio</button></div></div>`},
+play(){
+ const l=U[S.lvl],c=S.cur,a=S.ans;
+ let h=`<div class="panel pop"><div class="tools"><div class="prog" style="margin:0" aria-label="Reto ${S.qi+1} de ${l.ch.length}">${l.ch.map((_,i)=>`<i class="${i<S.qi?"past":i===S.qi?"on":""}"></i>`).join("")}</div>
+ ${c.t==="choice"&&!l.final?`<button class="chip" data-act="fifty" ${S.fifty||a?"disabled":""}>${S.fifty?"Comodín usado":"Comodín 50/50"}</button>`:""}</div>`;
+ if(l.final&&!a)h+=`<div class="timer${S.left<=10?" low":""}" role="timer" aria-label="${S.left} segundos"><i id="tbar" style="width:${S.left/40*100}%"></i></div>`;
+ h+=`<p class="small">${esc(l.name)} · Reto ${S.qi+1} de ${l.ch.length}</p><h2>${esc(c.title)}</h2>`;
+ h+=`<div class="scene">${avatar(c.who)}<div><div class="who">${esc(PEOPLE[c.who].n)}</div><div class="bubble">${esc(c.text)}</div></div></div>`;
+ if(c.t==="choice"){
+  h+=`<div class="opts" role="group" aria-label="Opciones">${c.opts.map((o,i)=>{let cl="";const gone=!a&&S.hide.includes(i);if(a){if(o.q===2)cl=" best";else if(i===a.pick)cl=o.q===1?" mid":" bad"}if(gone)cl=" gone";
+   return `<button class="opt${cl}" data-act="pick" data-v="${i}" ${a||gone?"disabled":""}><span class="k">${"ABCD"[i]}</span><span>${esc(o.x)}${a&&(i===a.pick||o.q===2)?`<span class="note"><br>${esc(o.fb)}</span>`:""}</span></button>`}).join("")}</div>`;
+ }
+ if(c.t==="sort"){
+  h+=`<div class="sorts">${c.items.map((it,i)=>{const s=S.sel[i],res=a?(s===it.b?" r":" w"):"";
+   return `<div class="sitem${res}"><div>${esc(it.x)}</div><div class="bins" role="group" aria-label="Categoría">${c.bins.map((b,j)=>`<button class="bin${s===j?" sel":""}" data-act="bin" data-v="${i}:${j}" ${a?"disabled":""} aria-pressed="${s===j}">${esc(b)}</button>`).join("")}</div>${a?`<div class="note"><b>${s===it.b?"Correcto.":"Era: "+esc(c.bins[it.b])+"."}</b> ${esc(it.fb)}</div>`:""}</div>`}).join("")}</div>`;
+  if(!a)h+=`<p style="margin-top:14px"><button class="btn go" data-act="check" ${S.sel.includes(null)?"disabled":""}>Revisar</button></p>`;
+ }
+ if(c.t==="match"){
+  h+=`<div class="sorts">${c.pairs.map((p,i)=>{const s=S.sel[i],res=a?(s===p.a?" r":" w"):"";
+   return `<div class="sitem${res}"><label for="m${i}">${esc(p.x)}</label><select id="m${i}" data-i="${i}" ${a?"disabled":""}><option value="">Elige el fundamento…</option>${S.opts.map(o=>`<option ${s===o?"selected":""}>${esc(o)}</option>`).join("")}</select>${a?`<div class="note"><b>${s===p.a?"Correcto.":"Era: "+esc(p.a)+"."}</b></div>`:""}</div>`}).join("")}</div>`;
+  if(!a)h+=`<p style="margin-top:14px"><button class="btn go" data-act="check" ${S.sel.includes(null)?"disabled":""}>Revisar</button></p>`;
+ }
+ if(c.t==="order"){
+  h+=`<ol class="seq">${S.sel.map(i=>`<li>${esc(c.items[i])}${a?`<span class="note" style="grid-column:2">${S.sel.indexOf(i)===i?"Bien ubicado.":"Va en el paso "+(i+1)+"."}</span>`:""}</li>`).join("")}</ol>`;
+  if(!a){h+=`<div class="opts">${S.pool.filter(i=>!S.sel.includes(i)).map(i=>`<button class="opt" data-act="push" data-v="${i}"><span class="k">+</span><span>${esc(c.items[i])}</span></button>`).join("")}</div>
+   <div class="row" style="margin-top:14px"><button class="btn" data-act="undo" ${S.sel.length?"":"disabled"}>Deshacer</button><button class="btn go" data-act="check" ${S.sel.length===c.items.length?"":"disabled"}>Revisar</button></div>`}
+ }
+ if(a){const cls=a.lvl===2?"ok":a.lvl===1?"mid":"bad";
+  h+=`<div class="fb ${cls}" role="status"><div class="verdict">${a.lvl===2?(S.streak>=3?`¡Racha de ${S.streak}!`:"¡Bien hecho!"):a.lvl===1?"Vas por buen camino":"Decisión riesgosa"} · +${a.pts} pts${a.lost?" · pierdes un corazón":""}${a.timeout?" · se acabó el tiempo":""}</div><div>${esc(c.law)}</div></div>
+  <p style="margin-top:14px"><button class="btn go" data-act="next" id="nextbtn">${S.hearts<=0?"Ver resultado":S.qi+1<l.ch.length?"Siguiente reto":"Terminar planta"}</button></p>`}
+ return h+`</div>`},
+result(){const l=U[S.lvl],p=S.lvlScore/(l.ch.length*100);return `<div class="split pop"><div>${tower()}</div><div class="panel">
+ <p class="small">${esc(l.unit)}</p><h2>${l.final?"Auditoría superada":"Planta aprobada"}</h2>
+ <div class="big">${S.lvlScore}</div><p class="small">de ${l.ch.length*100} puntos posibles</p><p class="stars" style="font-size:30px">${stars(p)}</p>
+ <p>${p>=.9?"Dominas los temas de esta planta.":p>=.7?"Buen trabajo; revisa las retroalimentaciones que te faltaron.":"Aprobaste, pero conviene repetirla para reforzar."}</p>
+ <div class="row">${l.final?`<button class="btn go" data-act="end">Ver constancia</button>`:`<button class="btn go" data-act="map">Subir de planta</button>`}<button class="btn" data-act="enter" data-v="${S.lvl}">Repetir planta</button></div></div></div>`},
+fail(){const l=U[S.lvl];return `<div class="panel pop" style="max-width:720px;margin:auto"><div class="scene">${avatar(l.final?"audit":"jefe")}<div><div class="who">${esc(PEOPLE[l.final?"audit":"jefe"].n)}</div><div class="bubble">Perdiste la confianza del equipo en esta planta. Repasa el expediente y vuelve a intentarlo.</div></div></div>
+ <div class="row"><button class="btn go" data-act="enter" data-v="${S.lvl}">Reintentar</button><button class="btn" data-act="map">Volver al edificio</button></div></div>`},
+end(){const t=totalBest(),pc=Math.round(t/maxPts*100);
+ const rank=pc>=90?"Dev ética estratégica":pc>=80?"Dev ética autónoma":pc>=70?"Dev ética en nivel básico":"Dev ética en formación";
+ return `<div class="pop"><div class="cert"><p class="small">Constancia de juego · ${esc(TEAM.proyecto)}</p><h1>${esc(S.alias||"Jugadora anónima")}</h1>
+ <div class="split" style="align-items:start"><div><div class="big">${pc}%</div><p><b>${esc(rank)}</b> · ${t} de ${maxPts} puntos · racha máxima ${S.bestStreak}</p></div>
+ <div class="bars">${U.map((l,i)=>{const m=l.ch.length*100,v=S.best[i]||0;return `<div class="bar"><span>${esc(l.name.split(" · ")[0])}</span><div><i style="width:${v/m*100}%"></i></div><span>${v}/${m}</span></div>`}).join("")}</div></div></div>
+ <div class="panel" style="margin-top:18px"><h2>Para repasar</h2>${S.log.length?`<div class="review">${S.log.map(m=>`<div class="sitem w"><b>${esc(m.title)}</b> <span class="small">(${esc(m.lvl)})</span><div class="note">${esc(m.law)}</div></div>`).join("")}</div>`:"<p>No tuviste errores en tus mejores intentos. ¡Excelente!</p>"}
+ <div class="row" style="margin-top:16px"><button class="btn go" data-act="reset">Jugar de nuevo</button><button class="btn" data-act="map">Volver al edificio</button><button class="btn" data-act="credits">Créditos y fuentes</button><button class="btn" data-act="temario">Temario cubierto</button></div></div></div>`}
+};
+
+V.temario=()=>{const cov=coverage(),tot=TEMARIO.reduce((n,u)=>n+u.t.length,0),ok=TEMARIO.reduce((n,u)=>n+u.t.filter(t=>(cov[t[0]]||[]).length).length,0);
+ return `<div class="panel doc pop" style="max-width:900px;margin:auto"><h2>Temario cubierto</h2><p class="lead">Cada reto está ligado a un tema del programa de Ética y Legislación en Tecnologías de la Información (E-ELTI-3). El juego cubre ${ok} de ${tot} temas.</p>
+ ${TEMARIO.map(u=>`<h3>${esc(u.u)}</h3><div class="floors">${u.t.map(t=>{const c=cov[t[0]]||[];return `<div class="sitem ${c.length?"r":"w"}"><b>${c.length?"✔":"✖"} ${esc(t[1])}</b><div class="note">${c.length?esc(c.join(" · ")):"Sin retos"}</div></div>`}).join("")}</div>`).join("")}
+ <p style="margin-top:16px"><button class="btn go" data-act="home">Volver</button></p></div>`};
+
+/* ====== Motor del modo historia ====== */
+function stopAll(){clearInterval(S.timer);clearInterval(B.timer)}
+function render(){stopAll();app.innerHTML=V[S.screen]();hud();window.scrollTo({top:0});
+ if(S.screen==="play"&&U[S.lvl].final&&!S.ans)startTimer();
+ if(S.screen==="bplay"&&B.phase==="q")bTimer();
+ const nb=document.getElementById("nextbtn");if(nb)nb.focus({preventScroll:true});}
+function soft(){const y=window.scrollY;app.innerHTML=V[S.screen]();hud();window.scrollTo({top:y});const nb=document.getElementById("nextbtn");if(nb)nb.focus({preventScroll:true})}
+
+function prep(){const c=U[S.lvl].ch[S.qi];S.ans=null;S.left=40;S.hide=[];
+ if(c.t==="choice")S.cur={...c,opts:shuf(c.opts)};else S.cur=c;
+ if(c.t==="sort")S.sel=c.items.map(()=>null);
+ if(c.t==="match"){S.sel=c.pairs.map(()=>null);S.opts=shuf([...new Set(c.pairs.map(p=>p.a))])}
+ if(c.t==="order"){S.sel=[];S.pool=shuf(c.items.map((_,i)=>i))}}
+
+function grade(lvl,pts,timeout){const c=S.cur,lost=lvl===0;if(lost)S.hearts--;S.lvlScore+=pts;
+ if(lvl===2){S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak)}else S.streak=0;
+ if(lvl<2)S.log.push({lvlIdx:S.lvl,lvl:U[S.lvl].name,title:c.title,law:c.law});
+ S.ans={...(S.ans||{}),lvl,pts,lost,timeout};}
+function fx(){const a=S.ans;soft();floatPts("+"+a.pts,app.querySelector(".verdict"));
+ if(a.lvl===2){SFX.ok();if(S.streak>=3)confetti(70)}else if(a.lvl===1)SFX.mid();else{SFX.bad();shake()}}
+
+function startTimer(){S.timer=setInterval(()=>{S.left--;const b=document.getElementById("tbar");if(b){b.style.width=Math.max(0,S.left/40*100)+"%";if(S.left<=10)b.parentNode.classList.add("low")}
+ if(S.left<=5&&S.left>0)SFX.tick();
+ if(S.left<=0){clearInterval(S.timer);S.ans={pick:-1};grade(0,0,true);fx()}},1000)}
+
+/* ====== Batalla en el salón ====== */
+const B={n:2,nq:10,names:["Equipo Rojo","Equipo Azul","Equipo Amarillo","Equipo Menta"],teams:[],qs:[],qi:0,phase:"q",picks:[],t0:0,left:20,timer:null,ev:null,lastTick:99};
+const DUR=20;
+const EVENTS=[
+ {t:"Bono de cumplimiento",d:"Activaron la autenticación de dos pasos justo antes de un ataque.",fx:T=>{T.s+=300;return "+300 puntos"}},
+ {t:"Licencia bien usada",d:"Reutilizaron una librería MIT y le dieron crédito a su autor.",fx:T=>{const g=Math.max(150,Math.round(T.s*.2));T.s+=g;return `+${g} puntos`}},
+ {t:"Tentación",d:"Encuentran en un USB olvidado el código del equipo que va en primer lugar. Nadie se daría cuenta…",choice:true},
+ {t:"Reporte responsable",d:"Encontraron una vulnerabilidad y la reportaron sin explotarla.",fx:T=>{T.s+=250;return "+250 puntos"}},
+ {t:"Fuga de datos",d:"El equipo líder dejó un respaldo sin cifrar en la nube. Tu equipo lo reporta.",fx:(T,lead)=>{if(lead&&lead!==T){lead.s=Math.max(0,lead.s-200);T.s+=200;return `El líder pierde 200 y tu equipo gana 200 por reportarlo`}T.s+=200;return "+200 puntos"}}
+];
+function bStart(){B.teams=range(B.n).map(i=>({n:(B.names[i]||"").trim()||`Equipo ${i+1}`,c:COL[i].c,s:0,st:0,last:null}));
+ B.qs=shuf(range(BANK.length)).slice(0,B.nq).map(b=>({b,perm:shuf(range(BANK[b].c.opts.length))}));B.qi=0;bQ()}
+function bQ(){B.phase="q";B.picks=B.teams.map(()=>null);B.t0=performance.now();B.left=DUR;B.lastTick=99;S.screen="bplay";render()}
+function bTimer(){clearInterval(B.timer);B.timer=setInterval(()=>{B.left=Math.max(0,DUR-(performance.now()-B.t0)/1000);
+ const b=document.getElementById("tbar"),n=document.getElementById("tnum");if(b){b.style.width=B.left/DUR*100+"%";if(B.left<=5)b.parentNode.classList.add("low")}if(n)n.textContent=Math.ceil(B.left);
+ const s=Math.ceil(B.left);if(s<=5&&s<B.lastTick&&s>0){SFX.tick()}B.lastTick=s;
+ if(B.left<=0)bReveal()},200)}
+function bPick(t,d){if(B.phase!=="q"||!B.teams[t]||B.picks[t])return;const q=B.qs[B.qi];if(d>=q.perm.length)return;
+ B.picks[t]={a:q.perm[d],t:B.left};SFX.pop();
+ const el=document.getElementById("team"+t);if(el){el.classList.add("done");el.querySelector(".status").textContent="¡Respondió!";el.querySelectorAll(".key").forEach(k=>k.disabled=true)}
+ if(B.picks.every(Boolean))bReveal()}
+function bReveal(){clearInterval(B.timer);if(B.phase!=="q")return;B.phase="reveal";const q=BANK[B.qs[B.qi].b].c;let any=false;
+ B.teams.forEach((T,i)=>{const p=B.picks[i];let pts=0,lv=0;
+  if(p){lv=q.opts[p.a].q;if(lv===2){pts=500+Math.round(500*p.t/DUR);T.st++;if(T.st>=2)pts+=100}else{T.st=0;if(lv===1)pts=200}}else T.st=0;
+  if(lv===2)any=true;T.s+=pts;T.last={pts,lv,d:p?B.qs[B.qi].perm.indexOf(p.a):-1}});
+ any?SFX.ok():SFX.bad();soft();
+ B.teams.forEach((T,i)=>{if(T.last.pts)floatPts("+"+T.last.pts,document.querySelector(`#team${i} .ts`))})}
+function bNext(){if(B.phase==="reveal"&&B.qi%3===2&&B.qi<B.qs.length-1){const order=B.teams.slice().sort((a,b)=>a.s-b.s);
+  B.ev={e:EVENTS[Math.floor(Math.random()*EVENTS.length)],team:order[0],lead:order[order.length-1],res:null,open:false};B.phase="event";render();return}
+ B.qi++;if(B.qi>=B.qs.length){S.screen="bend";render();SFX.win();confetti(160);return}bQ()}
+function podium(list){const top=list.slice(0,3),ord=[1,0,2].filter(i=>top[i]),h={0:180,1:130,2:95},col=["#ffc93c","#b8a4ff","#ff8a5c"];
+ return `<div class="podium" style="grid-template-columns:repeat(${ord.length},minmax(0,1fr));max-width:${ord.length*210}px">${ord.map(i=>`<div class="pod"><div style="margin-bottom:6px">${esc(top[i].n)}<br><span class="small">${top[i].s} pts</span></div><div class="blk" style="height:${h[i]}px;background:${top[i].c||col[i]};animation-delay:${(2-i)*.25}s">${i+1}</div></div>`).join("")}</div>`}
+
+V.bsetup=()=>`<div class="panel pop"><h2>Batalla en el salón</h2>
+ <p class="lead">Proyecten el juego. Todos ven la misma pregunta y cada equipo responde en secreto con sus teclas o con sus botones. Acertar rápido da más puntos. Cada 3 preguntas, el equipo en último lugar saca una carta de evento.</p>
+ <div class="split" style="align-items:start"><div><h3>Equipos</h3><div class="chips">${[2,3,4].map(n=>`<button class="chip${B.n===n?" sel":""}" data-act="bn" data-v="${n}" aria-pressed="${B.n===n}">${n} equipos</button>`).join("")}</div>
+ ${range(B.n).map(i=>`<label class="tname"><span class="dot" style="background:${COL[i].c}"></span><input data-t="${i}" value="${esc(B.names[i])}" maxlength="20" aria-label="Nombre del equipo ${i+1}"><span class="small">Teclas ${COL[i].keys.toUpperCase().split("").join(" ")}</span></label>`).join("")}</div>
+ <div><h3>Preguntas</h3><div class="chips">${[10,15,20].map(n=>`<button class="chip${B.nq===n?" sel":""}" data-act="bq" data-v="${n}" aria-pressed="${B.nq===n}">${n} preguntas</button>`).join("")}</div>
+ <p class="small">Se eligen al azar de las cuatro unidades. Respuesta correcta: 500 puntos más hasta 500 por rapidez, y +100 por racha. Respuesta a medias: 200.</p></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn go" data-act="bstart">¡Empezar batalla!</button><button class="btn" data-act="home">Volver</button></div></div>`;
+V.bplay=()=>{const q=B.qs[B.qi],c=BANK[q.b].c,rv=B.phase==="reveal";
+ if(B.phase==="event"){const E=B.ev;return `<div class="panel pop bigmsg"><p class="small">Carta de evento para</p><h2 style="color:${E.team.c}">${esc(E.team.n)}</h2>
+  ${!E.open?`<div class="evcard" style="border-style:dashed"><h3>Carta boca abajo</h3><p class="small">Va al equipo en último lugar para darle una oportunidad.</p><button class="btn go" data-act="evopen">Voltear carta</button></div>`
+  :`<div class="evcard"><h2>${esc(E.e.t)}</h2><p>${esc(E.e.d)}</p>${E.res?`<p style="font-size:20px;font-weight:800;color:var(--gold)">${esc(E.res)}</p><button class="btn go" data-act="evdone" id="nextbtn">Continuar</button>`
+   :E.e.choice?`<div class="row" style="justify-content:center"><button class="btn" data-act="evsteal">Copiar el código (+400)</button><button class="btn go" data-act="evhonest">Avisarle al otro equipo</button></div>`:""}</div>`}</div>`}
+ const order=B.teams.map((T,i)=>i);
+ return `<div class="panel pop"><div class="tools"><span class="small">Pregunta ${B.qi+1} de ${B.qs.length} · ${esc(U[BANK[q.b].li].name)}</span>${rv?"":`<b style="font-size:26px" id="tnum">${Math.ceil(B.left)}</b>`}</div>
+ ${rv?"":`<div class="timer${B.left<=5?" low":""}"><i id="tbar" style="width:${B.left/DUR*100}%"></i></div>`}
+ <div class="qbig">${esc(c.text)}</div>
+ ${tiles(c.opts,q.perm,{reveal:rv})}
+ ${rv?`<div class="fb ok" style="margin-top:14px"><div class="verdict" style="color:var(--ink)">${esc(c.title)}</div><div>${esc(c.opts.find(o=>o.q===2).fb)} ${esc(c.law)}</div></div>`:""}
+ <div class="teams">${order.map(i=>{const T=B.teams[i],p=B.picks[i];
+  return `<div class="team${p&&!rv?" done":""}" id="team${i}" style="--tc:${T.c}"><div class="tn">${esc(T.n)}</div><div class="ts">${T.s}</div>
+  ${rv?`<div class="status">${T.last.d<0?"No respondió":`Eligió ${LET[T.last.d]} · `+(T.last.lv===2?"¡correcta!":T.last.lv===1?"a medias":"incorrecta")}${T.st>=2?` · racha ×${T.st}`:""}</div>`
+  :`<div class="status">${p?"¡Respondió!":"Pensando…"}</div><div class="keys">${q.perm.map((_,d)=>`<button class="key t${d}" data-act="bpick" data-v="${i}:${d}" ${p?"disabled":""} aria-label="${esc(T.n)}, opción ${LET[d]}">${LET[d]}<small>${COL[i].keys[d].toUpperCase()}</small></button>`).join("")}</div>`}</div>`}).join("")}</div>
+ ${rv?`<div class="row" style="margin-top:16px"><button class="btn go" data-act="bnext" id="nextbtn">${B.qi+1<B.qs.length?"Siguiente pregunta":"Ver podio"}</button></div>`:`<p class="small" style="margin-top:12px">Las respuestas quedan ocultas hasta que todos contestan o se acaba el tiempo.</p>`}</div>`};
+V.bend=()=>{const list=B.teams.slice().sort((a,b)=>b.s-a.s);return `<div class="panel pop bigmsg"><p class="small">Batalla terminada</p><h1>¡Gana ${esc(list[0].n)}!</h1>${podium(list)}
+ <div class="lb" style="max-width:520px;margin:10px auto">${list.map((T,i)=>`<div><b>${i+1}</b><span>${esc(T.n)}</span><b>${T.s}</b></div>`).join("")}</div>
+ <div class="row" style="justify-content:center;margin-top:14px"><button class="btn go" data-act="bstart">Revancha</button><button class="btn" data-act="bsetup">Cambiar equipos</button><button class="btn" data-act="home">Inicio</button></div></div>`};
+
+/* ====== Acciones ====== */
+const INFO=["help","privacy","credits","temario"];
+function askLeave(go){const sc=S.screen,msg=sc==="play"?"Se perderá todo el progreso de esta planta.":sc==="bplay"?"Se perderá todo el progreso de esta batalla.":null;
+ if(!msg){go();return}
+ const ov=document.createElement("div");ov.className="modal";
+ ov.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mt" aria-describedby="md"><h3 id="mt">¿Seguro que quieres salir?</h3><p id="md">${msg}</p><div class="row"><button class="btn" data-m="no">Seguir jugando</button><button class="btn go" data-m="yes">Salir</button></div></div>`;
+ const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
+ const close=()=>{ov.remove();document.removeEventListener("keydown",esc,true)};
+ ov.addEventListener("click",e=>{const m=e.target.dataset.m;if(m==="no"||e.target===ov)close();else if(m==="yes"){close();go()}});
+ document.addEventListener("keydown",esc,true);document.body.appendChild(ov);ov.querySelector('[data-m="no"]').focus()}
+const PARENT={map:"home",brief:"map",play:"map",result:"map",fail:"map",end:"map",bsetup:"home",bplay:"bsetup",bend:"bsetup"};
+function info(n){if(!INFO.includes(S.screen))S.from=S.screen;S.screen=n;render()}
+const A={
+ home(){S.screen="home";render()},exit(){askLeave(()=>{S.screen="home";render()})},help(){info("help")},temario(){info("temario")},privacy(){info("privacy")},credits(){info("credits")},
+ back(){const sc=S.screen;
+  if(INFO.includes(sc)){S.screen=S.from||"home";render();return}
+  askLeave(()=>{S.screen=PARENT[sc]||"home";render()})},
+ start(){S.screen="map";render()},map(){S.screen="map";render()},end(){S.screen="end";render();if(totalBest()/maxPts>=.7){SFX.win();confetti(150)}},
+ snd(){SND=!SND;hud()},
+ reset(){Object.assign(S,{best:{},done:{},log:[],total:0,lvl:0,bestStreak:0});S.screen="map";render()},
+ enter(v){S.lvl=+v;S.hearts=3;S.lvlScore=0;S.qi=0;S.streak=0;S.fifty=false;S.log=S.log.filter(m=>m.lvlIdx!==S.lvl);S.total=totalBest()-(S.best[S.lvl]||0);S.screen="brief";render()},
+ begin(){prep();S.screen="play";render()},
+ fifty(){if(S.fifty||S.ans||S.cur.t!=="choice")return;const wrong=S.cur.opts.map((o,i)=>o.q<2?i:-1).filter(i=>i>=0);S.hide=shuf(wrong).slice(0,Math.max(1,Math.min(2,wrong.length-1)));S.fifty=true;SFX.pop();soft()},
+ pick(v){if(S.ans)return;clearInterval(S.timer);const o=S.cur.opts[+v];S.ans={pick:+v};grade(o.q,o.q===2?100:o.q===1?50:0);fx()},
+ bin(v){const[i,j]=v.split(":").map(Number);S.sel[i]=j;soft()},
+ push(v){S.sel.push(+v);SFX.pop();soft()},undo(){S.sel.pop();soft()},
+ check(){const c=S.cur;let ok=0,n=0;
+  if(c.t==="sort"){n=c.items.length;ok=c.items.filter((it,i)=>S.sel[i]===it.b).length}
+  if(c.t==="match"){n=c.pairs.length;ok=c.pairs.filter((p,i)=>S.sel[i]===p.a).length}
+  if(c.t==="order"){n=c.items.length;ok=S.sel.filter((v,i)=>v===i).length}
+  const pct=ok/n;S.ans={};grade(pct===1?2:pct>=.6?1:0,Math.round(pct*100));fx()},
+ next(){if(S.hearts<=0){S.screen="fail";S.log=S.log.filter(m=>m.lvlIdx!==S.lvl);render();SFX.bad();return}
+  S.qi++;if(S.qi>=U[S.lvl].ch.length){S.done[S.lvl]=true;S.best[S.lvl]=Math.max(S.best[S.lvl]||0,S.lvlScore);S.total=totalBest();S.screen="result";render();SFX.win();confetti(130);return}
+  prep();render()},
+ bsetup(){S.screen="bsetup";render()},bn(v){B.n=+v;soft()},bq(v){B.nq=+v;soft()},bstart(){bStart()},
+ bpick(v){const[t,d]=v.split(":").map(Number);bPick(t,d)},bnext(){bNext()},
+ evopen(){const E=B.ev;E.open=true;if(!E.e.choice){E.res=E.e.fx(E.team,E.lead);SFX.ok()}else SFX.pop();soft()},
+ evsteal(){const E=B.ev;E.team.s=Math.max(0,E.team.s-400);E.res="La auditoría detectó plagio (LFDA): pierden 400 puntos y el otro equipo conserva los suyos.";SFX.bad();soft()},
+ evhonest(){const E=B.ev;E.team.s+=250;E.res="Integridad profesional: +250 puntos. ¡Bien hecho!";SFX.ok();confetti(60);soft()},
+ evdone(){B.phase="reveal";B.qi++;if(B.qi>=B.qs.length){S.screen="bend";render();SFX.win();confetti(160);return}bQ()},
+ _:0
+};
+
+/* ====== Eventos ====== */
+document.addEventListener("pointerdown",()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{once:false});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.disabled||!A[b.dataset.act])return;A[b.dataset.act](b.dataset.v)});
+app.addEventListener("input",e=>{const t=e.target;if(t.id==="alias")S.alias=t.value.slice(0,30);if(t.dataset.t!=null)B.names[+t.dataset.t]=t.value.slice(0,20)});
+app.addEventListener("change",e=>{if(e.target.matches("select[data-i]")){S.sel[+e.target.dataset.i]=e.target.value||null;const btn=app.querySelector('[data-act="check"]');if(btn)btn.disabled=S.sel.includes(null)}});
+document.addEventListener("keydown",e=>{if(document.querySelector(".modal")||e.target.matches("input,select,textarea")||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(S.screen==="play"&&S.cur&&S.cur.t==="choice"&&!S.ans&&/^[1-4]$/.test(k)&&+k<=S.cur.opts.length&&!S.hide.includes(+k-1))A.pick(+k-1);
+ if(S.screen==="bplay"&&B.phase==="q")COL.slice(0,B.n).forEach((C,t)=>{const d=C.keys.indexOf(k);if(d>=0){e.preventDefault();bPick(t,d)}})});
+render();
+}
+</script>
+</body>
+</html>
